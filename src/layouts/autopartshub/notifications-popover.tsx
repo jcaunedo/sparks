@@ -165,8 +165,8 @@ function NotificationsPopover({ notifications, now }: NotificationsPopoverProps)
 					) : null}
 				</div>
 				<Tabs defaultValue='unread' className='gap-3'>
-					{/* On the left, under the title; both tabs as wide as the wider one. */}
-					<TabsList className='grid w-fit grid-cols-2 self-start'>
+					{/* Centered; both tabs as wide as the wider one. */}
+					<TabsList className='grid w-fit grid-cols-2 self-center'>
 						<TabsTrigger value='unread'>Unread</TabsTrigger>
 						<TabsTrigger value='all'>All</TabsTrigger>
 					</TabsList>
