@@ -429,7 +429,8 @@ function ReviewerList({
 				const Row = openable ? "button" : "div";
 				return (
 				// Focusable from code only (`data-reviewer`), so selecting them in the team assessment puts her on their row.
-				<li key={reviewer.id} data-reviewer={reviewer.id} tabIndex={-1} className='outline-none'>
+				// 8px outside the row's own 8px: 16px on each side of the line between people (none above the first or below the last).
+				<li key={reviewer.id} data-reviewer={reviewer.id} tabIndex={-1} className='py-2 outline-none first:pt-0 last:pb-0'>
 					<Row
 						{...(openable ? { type: "button" as const, onClick: () => onOpen?.(reviewer.id) } : {})}
 						className={cn(
@@ -521,13 +522,18 @@ function EvidenceOutcomes({ status }: { status: string }) {
 	);
 }
 
+/** The evidence status without its outcomes (its first sentence): "Based on business data and simulated scenarios. Real-user testing…". */
+const evidenceMethodOf = (status: string) => status.replace(/^[^.]*\.\s*/, "").trim();
+
 /** What each part says, by its title in `reviewPartTitles`. */
 function reviewPartBody(concept: ConceptForReview, onEvaluate?: () => void): Record<ReviewPartTitle, { items?: string[]; sources?: string[]; children?: React.ReactNode }> {
 	return {
 		Summary: {
 			children: (
 				<>
-					<p className='text-base font-medium text-foreground'>{concept.evidenceStatus}</p>
+					{/* What the evidence rests on, first; the outcomes themselves ("Business data supports hypothesis"…) close the
+					    Summary (`EvidenceOutcomes`), so they aren't said twice. */}
+					{evidenceMethodOf(concept.evidenceStatus) ? <p className='text-base font-medium text-foreground'>{evidenceMethodOf(concept.evidenceStatus)}</p> : null}
 					<p className='text-base text-foreground'>{concept.summary}</p>
 					<EvidenceOutcomes status={concept.evidenceStatus} />
 				</>

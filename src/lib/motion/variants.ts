@@ -1,7 +1,7 @@
 import type { Variants } from "motion/react";
 
 import { motionDistance, motionDuration, motionScale, motionStagger } from "./tokens";
-import { carouselTransition, enterTransition, exitTransition, standardTransition, swapEnterTransition } from "./transitions";
+import { carouselTransition, enterTransition, exitTransition, responsiveSpring, standardTransition, swapEnterTransition } from "./transitions";
 import { reducedMotionTransition } from "./reduced-motion";
 
 /**
@@ -89,6 +89,16 @@ const dialogVariants: Variants = {
   initial: { opacity: 0, scale: motionScale.dialogIn },
   animate: { opacity: 1, scale: 1, transition: enterTransition },
   exit: { opacity: 0, scale: motionScale.dialogIn, transition: exitTransition },
+};
+
+/**
+ * A comment's pin arriving while she's looking (someone else's, as it comes in): it grows from `motionScale.pinIn` (half
+ * its size) as it fades in, on `responsiveSpring`, so it lands with a little give. Pass `transformOrigin` at its corner.
+ * Pins already there when the view opens don't animate. Reduced motion: `fadeVariants`.
+ */
+const pinDropVariants: Variants = {
+  initial: { opacity: 0, scale: motionScale.pinIn },
+  animate: { opacity: 1, scale: 1, transition: responsiveSpring },
 };
 
 /**
@@ -290,6 +300,7 @@ export {
   dismissVariants,
   overlayVariants,
   dialogVariants,
+  pinDropVariants,
   panelVariants,
   slideVariants,
   carouselVariants,

@@ -2,8 +2,8 @@
 Created: Nov 21, 2026
 Created by: Julio Caunedo
 Last updated: Nov 28, 2026
-Latest update: Review status's list of reviewers is titled "Assessments" (was "Reviewers"), in Comments too, and each person who has commented shows how many comments, as in Comments ("1 comment on the idea · 1 open on the prototype"); in Review status that line opens Comments at that person's comments. Why: the list is each person's assessment, the word the card above it already uses ("3 of 5 assessments received"), and their comments are one selection away.
-Recent updates: each reviewer shows their photo and, under their name, their title and team as in Share, with their status in the foreground color and when they got there ("Invited · 14 min ago"). With Evaluate skipped, "Known issues" shows a warning with "Run evaluation" on Dana's side, and the evidence status reads "Not evaluated".
+Latest update: "Create in Jira" (an epic with a story per user story) is replaced by "Development handoff", on the card and in Review status: a dialog where Sparks drafts one Jira story from the advanced path and its published version, for Dana to check and refine before it's created; once created, the card shows its key and "View in Jira" ([sparks-development-handoff.md](sparks-development-handoff.md)). The summary's first line no longer repeats the evidence outcomes listed at its end; it keeps the method. "The reviews are in" waits for everyone invited (the card's "5 of 5"), and it and the recommendation count the card's views. Why: developers need one story that holds the requirements, criteria and context together, and Dana checks what goes before it goes; the outcomes were said twice a few lines apart.
+Recent updates: Review status's list of reviewers is titled "Assessments" (was "Reviewers"), in Comments too, and each person who has commented shows how many comments, with a link to them. Each reviewer shows their photo and, under their name, their title and team as in Share, with their status and when they got there ("Invited · 14 min ago").
 Scope: Review, the last of a Sparks concept's four steps (Plan, Prototype, Evaluate, Review), where it advances or not: the concept prepared for review, bringing in the UX team, engineering and the departments involved, Dana's recommendation, the decision owner's decision, and what happens after.
 Purpose: defines how a concept enters AutoParts Co.'s product process instead of going around it: reviewed by the people who will shape it, decided by the person who owns the decision, and shared with the teams when it advances.
 -->
@@ -116,7 +116,9 @@ When Review opens, Sparks prepares the concept for review from the spec, and tel
 Rules:
 
 - **Nothing new.** Sparks restates and organizes what's in the spec; it doesn't add requirements nobody decided. When the spec doesn't answer something the teams will need, it goes under "Open questions", not into a guess.
-- **Honest about evidence.** The summary states the evidence status in its first lines, with its method: "Simulation supports hypothesis. Based on simulated scenarios. Real-user testing is recommended before implementation." ([sparks.md](sparks.md), "Evidence and decisions").
+- **Honest about evidence.** ~~The summary states the evidence status in its first lines, with its method: "Simulation supports hypothesis. Based on simulated scenarios. Real-user testing is recommended before implementation."~~ The summary's first line says what the evidence rests on: "Based on business data and simulated scenarios. Real-user testing is recommended before implementation." (with Evaluate skipped: "Evaluate was skipped, so the hypothesis hasn't been checked."); the outcomes themselves close the summary, one per line ([sparks.md](sparks.md), "Evidence and decisions").
+
+  ✅ **Resolved:** the outcomes ("Business data supports hypothesis · Simulation supports hypothesis") aren't repeated in the summary's first line, only listed at its end. Why: they said the same thing twice, a few lines apart; the first line keeps the method and the call for real-user testing, which the list doesn't say.
 - **Each statement keeps its label:** evidence with its source, from Dana, or "Assumption".
 - **What to track restates the success criteria** as what the build must record; it adds no measure Plan didn't agree.
 - **Gaps are visible, not hidden.** A skipped Evaluate shows in the summary as a gap ("Evaluate was skipped: ~~the hypothesis is not tested~~ the hypothesis hasn't been checked"), and "Known issues" says so (below).
@@ -290,7 +292,7 @@ One component (UCL's `TeamAssessment`), the same in both places, with a variant 
   - ready to ask: "Ready when you are: Sparks drafts your recommendation for {owner}." and "Draft my recommendation" (it drafts it and opens it);
   - her recommendation: "Your recommendation for {owner} is ready to check and submit." and "Check and submit it";
   - waiting: "Sent to {owner}. The decision shows here as soon as there's one.", no button;
-  - advanced: "{owner} advanced it." (". It's shared with your team and in Jira as SHOP-412" as each is done), with "Share it with your team" and "Create in Jira" until each is done;
+  - advanced: "{owner} advanced it." ~~(". It's shared with your team and in Jira as SHOP-412" as each is done), with "Share it with your team" and "Create in Jira" until each is done~~ ("It's shared with your team, and its story is in Jira as ECOM-1284." as each is done), with "Share it with your team" until it's shared and "Development handoff" until its story is created, then "View in Jira" ([sparks-development-handoff.md](sparks-development-handoff.md), "Where it starts");
   - iterate: the reason, with "Evaluate it" or "Go back to the choice".
 
   Nothing while the teams are still assessing it: "Send a reminder" is what she can do then. Review status keeps the full next step; its own card shows none.
@@ -405,6 +407,7 @@ When Dana asks for a decision ("Draft my recommendation", "Ask for a decision", 
 
 - The recommendation is Dana's. She edits it, or writes her own, and it's recorded as hers.
 - It always states the evidence status separately from what it recommends. Recommending Advance doesn't claim the hypothesis is proven.
+- When it counts the reviewers ("3 of the 5 reviewers support it; 2 don't yet."), it counts the team assessment card's numbers for the published version, as "The reviews are in" does. ✅ **Resolved:** every sentence that counts the team's views uses the card's counts. Why: the next step said "3 of the 5" while the card read "2 of 5", when people other than Sparks's suggestions were invited.
 - If her recommendation goes against the evidence (advancing with a hypothesis the evidence doesn't support), Sparks says so once ([sparks.md](sparks.md), "When the data and Dana disagree").
 
 **Stop is a good outcome.** Sparks never presents it as a failure: an idea that isn't pursued, stopped before anything was built, saves AutoParts Co. the cost of building it, and its learnings stay ("After the decision").
@@ -427,7 +430,7 @@ What follows each decision:
 
 | Decision | What happens | The concept shows |
 | --- | --- | --- |
-| Advance | The concept stays in Sparks, ready for Dana to share, without edit rights, with the people, teams or departments who'll carry it forward, or the whole company ([sparks.md](sparks.md), "Sharing a concept"). Sparks checks it's ready to build ("Ready to build") and suggests who, ~~starting with the reviewers' departments~~ starting with her product team, who builds it, then the reviewers' departments, and offers to create it in Jira ("Creating it in Jira"). Review is marked Done | "Advanced", with the date, next to the evidence status |
+| Advance | The concept stays in Sparks, ready for Dana to share, without edit rights, with the people, teams or departments who'll carry it forward, or the whole company ([sparks.md](sparks.md), "Sharing a concept"). Sparks checks it's ready to build ("Ready to build") and suggests who, ~~starting with the reviewers' departments~~ starting with her product team, who builds it, then the reviewers' departments, and offers ~~to create it in Jira ("Creating it in Jira")~~ the development handoff, one Jira story ([sparks-development-handoff.md](sparks-development-handoff.md)). Review is marked Done | "Advanced", with the date, next to the evidence status |
 | Iterate | The concept goes back to the step, or the part of Plan, the decision names, with the decision's reason as Sparks's first message there. What comes after it becomes Needs a check | The step it's on |
 | Stop | The concept is closed, with its reasons and learnings documented. Review is marked Done | "Stopped", with the date, next to the evidence status |
 
@@ -435,7 +438,7 @@ What follows each decision:
 
 ✅ **Resolved:** an advanced concept stays in Sparks as a shareable concept that viewers can't change~~. There's no export and no work tracker integration~~: the teams explore the prototype and read the problem, success criteria, decisions and spec in Sparks.
 
-✅ **Resolved:** once it's advanced, Dana can also create it in Jira ("Creating it in Jira"): one way, linking back, with the idea in Sparks still where it's decided. Why: the team who builds it plans its sprints in Jira, and the idea's user stories and acceptance criteria are already what a Jira story needs.
+~~✅ **Resolved:** once it's advanced, Dana can also create it in Jira ("Creating it in Jira"): one way, linking back, with the idea in Sparks still where it's decided. Why: the team who builds it plans its sprints in Jira, and the idea's user stories and acceptance criteria are already what a Jira story needs.~~ ✅ **Resolved:** once it's advanced, Dana can hand it to development ("Development handoff"): one Jira story, drafted by Sparks from the advanced path and its published version, that she checks and refines before it's created; one way, linking back, with the idea in Sparks still where it's decided. Why: the team who builds it plans in Jira, and needs one story that holds the requirements, criteria and context together, without a meeting.
 
 ## After the decision
 
@@ -473,17 +476,14 @@ None of them stops her from sharing it; the team sees the same lines.
 
 ✅ **Resolved:** "What to track" is a part of the idea, drafted from the success criteria. Why: without it, the main measure Plan agreed on can't be checked after launch; engineering sees it in the review too.
 
-### Creating it in Jira
+### Development handoff
 
-After "Share it with them" in the next step (and on the card), "Create in Jira" puts the idea where the team who builds it plans its work:
+After it's advanced, "Development handoff" (in the next step and on the card) opens a dialog where Sparks drafts one Jira story from the advanced path and its published version: the Jira fields, the user story, context and objective, functional requirements, acceptance criteria, business rules, implementation considerations, known issues and open questions, success criteria and references. Dana checks and refines it, then selects "Create in Jira"; once created, the card and the next step show the story's key and "View in Jira". Everything about it is in [sparks-development-handoff.md](sparks-development-handoff.md).
 
-- **Before:** "Does your product team, the online shopping squad, plan in Jira? Create it there: an epic in Online shopping (SHOP), with one story for each user story (2) and its acceptance criteria, each linking back to this idea." and "Create in Jira".
-- **While it's created:** the button reads "Creating in Jira…" and can't be selected.
-- **Created:** "Created in Jira: epic SHOP-412, with 2 stories in Online shopping (SHOP). Each story has its acceptance criteria and links back to this idea.", with a check, and, muted, "Changes you make to the idea here don't update Jira." On the card: "It's in Jira as SHOP-412", and the button goes. The epic's key (SHOP-412), in both places, is a link to it in Jira (the link color, underlined), opening a new tab.
-- **One way:** Sparks creates the epic and its stories once; it doesn't sync. The idea in Sparks is still where it's decided, and every story links back to it, so the team reads why, the prototype and what's open there.
-- It doesn't depend on sharing: she can create it in Jira before or after sharing it, or not at all.
+~~After "Share it with them" in the next step (and on the card), "Create in Jira" puts the idea where the team who builds it plans its work: an epic in Online shopping (SHOP), with one story for each user story and its acceptance criteria, each linking back to this idea; "Creating in Jira…" while it's created; then "Created in Jira: epic SHOP-412, with 2 stories…", and on the card "It's in Jira as SHOP-412".~~ ✅ **Resolved:** one story per advanced path, drafted by Sparks and checked by Dana in a dialog, replaces the epic with a story per user story. Why: one story holds the requirements, criteria and context together; how to split and plan it is the development team's call.
 
-⚠️ **Gap:** in the demo nothing is sent to Jira: the project and the epic (SHOP-412) are made up, and its link goes to a placeholder address (jira.example.com). Which project, connecting AutoPartsHUB to the company's Jira, who can create in it, and whether "What to track" and the open questions become Jira issues too aren't decided.
+- **One way:** Sparks creates the story once; it doesn't sync. The idea in Sparks is still where it's decided, and the story links back to the version it came from.
+- It doesn't depend on sharing: she can hand it off before or after sharing it, or not at all.
 
 ### Something unclear after it advances
 
@@ -598,7 +598,7 @@ What Dana says → what Sparks must do:
 
 - Given Evaluate is Done or skipped, when Review opens, then Sparks prepares every part of "What's reviewed" from the spec, and nothing in it is a requirement the spec doesn't contain.
 - The parts appear one at a time on the ~~right~~ left as they're written, with Sparks's progress ~~in the conversation~~ at the top; ~~"Here's your idea, ready for review"~~ ~~"Here's what I put together"~~ ~~"Check it, then publish it"~~ the next step comes only once ~~the last part is written~~ every step is done.
-- The summary states the evidence status with its method in its first lines, and lists every gap, including a skipped Evaluate.
+- The summary's first line states what the evidence rests on, its outcomes close it once (one per line), and it lists every gap, including a skipped Evaluate.
 - "Submit for a decision" isn't available until Plan and Prototype are Done; no other gap blocks it.
 - "Publish" ~~can't be selected before there's a prototype, and says why;~~ shows only on Review, and can't be selected while the idea is put together; it gives the teams a fixed version of the idea and its prototype, at the version shown, and publishes only when Dana confirms.
 - After a change, "Publish update" publishes the latest version to the same teams; their feedback on the earlier one stays, marked with its version.
@@ -632,6 +632,7 @@ What Dana says → what Sparks must do:
 - Advance keeps the concept in Sparks, shows "Advanced" with the evidence status, and lets Dana share it without edit rights; Iterate reopens the named step or part of Plan; Stop shows "Stopped" with its reasons.
 - Given the decision is Advance, the next step shows "Before your team builds it": acceptance criteria, engineering's effort, what to track and blocking open questions, each done or with a fix, and none of them stops her from sharing.
 - Sparks suggests her product team first when she shares an advanced concept, then the reviewers' departments.
+- Given the decision is Advance, "Development handoff" shows on the card and in the next step, and works as in [sparks-development-handoff.md](sparks-development-handoff.md), "Acceptance Criteria".
 - The team who builds it opens the advanced concept on what people need to do (user stories) and how to know it's done, next to the prototype, with "Ready to build" on top and "Why it's built this way" after what to build.
 - Given the team who builds it flags a part as unclear, then Review's next step shows their words, the part, and Sparks's fix with where it comes from; nothing changes until Dana selects "Make the change", and then the part reads as fixed for everyone and the comment shows "Addressed." with how.
 - "What to track" restates the success criteria as what the build must record, and adds no measure Plan didn't agree.

@@ -62,14 +62,19 @@ function useDemoSharedComments<T extends SharedComment>(
 	kind: Kind,
 	comments: T[],
 	setComments: React.Dispatch<React.SetStateAction<T[]>>,
-	{ enabled = true, adopt = (comment: T) => comment, onIncoming }: { enabled?: boolean; adopt?: (comment: T) => T; onIncoming?: (ids: string[]) => void } = {},
+	{
+		enabled = true,
+		adopt = (comment: T) => comment,
+		onIncoming,
+		simulated = () => false,
+	}: { enabled?: boolean; adopt?: (comment: T) => T; onIncoming?: (ids: string[]) => void; simulated?: (comment: SharedComment) => boolean } = {},
 ) {
 	// What each comment was the last time it was shared or came in: the story's own samples count as known, so they
 	// aren't shared.
 	const known = React.useRef<Map<string, string> | null>(null);
 	if (known.current === null) known.current = new Map(comments.map((c) => [c.id, fingerprint(c)]));
-	const latest = React.useRef({ adopt, onIncoming });
-	latest.current = { adopt, onIncoming };
+	const latest = React.useRef({ adopt, onIncoming, simulated });
+	latest.current = { adopt, onIncoming, simulated };
 
 	// Added or changed here: shared.
 	React.useEffect(() => {
@@ -84,7 +89,9 @@ function useDemoSharedComments<T extends SharedComment>(
 		if (!enabled) return;
 		const takeIn = () => {
 			const map = known.current!;
-			const incoming = Object.values(load(kind)).filter((c) => map.get(c.id) !== fingerprint(c)) as T[];
+			// Not the ones this story plays itself (`simulated`, e.g. the demo's reviewers): those come in on its own timing,
+			// one at a time, never all at once from an earlier run.
+			const incoming = Object.values(load(kind)).filter((c) => map.get(c.id) !== fingerprint(c) && !latest.current.simulated(c)) as T[];
 			if (!incoming.length) return;
 			for (const c of incoming) map.set(c.id, fingerprint(c));
 			let added: string[] = [];

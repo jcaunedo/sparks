@@ -66,6 +66,8 @@ const motionScale = {
 	mediaHover: 1.03,
 	/** Menu/dropdown content entering (Menus and Dropdowns). */
 	popIn: 0.98,
+	/** A comment's pin landing on the prototype or the idea (`pinDropVariants`): it grows from half its size, from its corner. */
+	pinIn: 0.5,
 	/** A dialog growing in from the middle of the screen (`dialogVariants`), and shrinking back as it closes. */
 	dialogIn: 0.95,
 	/**

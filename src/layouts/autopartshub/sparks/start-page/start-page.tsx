@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Archive, ArchiveRestore, ArrowUpRight, Copy, Ellipsis, Lightbulb, Plus, Search, Trash2, Users } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowUpRight, Copy, Ellipsis, FaceSlightlySmilingPlus, PencilSparkles, Plus, Search, Trash2 } from "lucide-react";
 
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/buttons/button";
@@ -104,12 +104,20 @@ const statusBadge: Record<SparksConceptStatus, { label: string; tone: BadgeProps
 	stopped: ideaStatusBadge.stopped,
 };
 
-/* Figma: the preview tiles are the Sparks logo's colors at 10% on white, in the logo's order. */
+/*
+ * Figma: the preview tiles are the Sparks logo's colors at 10% on white, in the logo's order. In the middle of each, the
+ * "Your ideas" icon (pencil-sparkles), in the same color, darker: the palette's 400.
+ */
 const previewTiles = [
-	"bg-[color-mix(in_srgb,var(--tangerine)_10%,var(--background))]",
-	"bg-[color-mix(in_srgb,var(--amethyst)_10%,var(--background))]",
-	"bg-[color-mix(in_srgb,var(--clover)_10%,var(--background))]",
-	"bg-[color-mix(in_srgb,var(--citrine)_10%,var(--background))]",
+	"bg-[color-mix(in_srgb,var(--tangerine)_10%,var(--background))] text-(--tangerine-400)",
+	"bg-[color-mix(in_srgb,var(--amethyst)_10%,var(--background))] text-(--amethyst-400)",
+	"bg-[color-mix(in_srgb,var(--clover)_10%,var(--background))] text-(--clover-400)",
+	"bg-[color-mix(in_srgb,var(--citrine)_10%,var(--background))] text-(--citrine-400)",
+];
+/** "Shared with you": the logo's other two colors, so an idea someone shared reads apart from hers. */
+const sharedTiles = [
+	"bg-[color-mix(in_srgb,var(--cerulean)_10%,var(--background))] text-(--cerulean-400)",
+	"bg-[color-mix(in_srgb,var(--sapphire)_10%,var(--background))] text-(--sapphire-400)",
 ];
 
 const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
@@ -171,11 +179,13 @@ function SparksStartPage({
 					<Tabs defaultValue='yours' className='gap-8'>
 						<TabsList variant='line' size='lg'>
 							<TabsTrigger value='yours'>
-								<Lightbulb aria-hidden />
+								{/* sparks.ds "pencil-sparkles" (145:1891), lucide's own. */}
+								<PencilSparkles aria-hidden />
 								Your ideas
 							</TabsTrigger>
 							<TabsTrigger value='shared'>
-								<Users aria-hidden />
+								{/* sparks.ds "face-slightly-smiling-plus" (145:1877), lucide's own. */}
+								<FaceSlightlySmilingPlus aria-hidden />
 								Shared with you
 							</TabsTrigger>
 							<TabsTrigger value='archive'>
@@ -311,7 +321,7 @@ function ConceptList({
 						<ConceptRow
 							concept={concept}
 							now={now}
-							tile={previewTiles[index % previewTiles.length]}
+							tile={(list === "shared" ? sharedTiles : previewTiles)[index % (list === "shared" ? sharedTiles : previewTiles).length]}
 							actions={onAction ? (action) => onAction(action, concept, list) : undefined}
 							list={list}
 						/>
@@ -371,7 +381,9 @@ function ConceptRow({
 				{concept.previewSrc ? (
 					<img src={concept.previewSrc} alt='' className='aspect-[4/3] h-14 shrink-0 rounded-[4.667px] object-cover' />
 				) : (
-					<div aria-hidden className={cn("aspect-[4/3] h-14 shrink-0 rounded-[4.667px]", tile)} />
+					<div aria-hidden className={cn("flex aspect-[4/3] h-14 shrink-0 items-center justify-center rounded-[4.667px]", tile)}>
+						<PencilSparkles className='size-6' />
+					</div>
 				)}
 				<div className='flex min-w-0 flex-col gap-1'>
 					<Typography size='lg' weight='semibold' className='truncate'>
@@ -398,7 +410,8 @@ function ConceptRow({
 				<span className='sr-only'>Evaluation: </span>
 				{validationLabel(concept.validation)}
 			</Typography>
-			<div className='flex'>
+			{/* 32px clear on its right, inside the column (as the idea cell's): the longest status stays 40px from the "…" button. */}
+			<div className={cn("flex", actions && "pe-8")}>
 				<Badge variant='flat' tone={status.tone} size='xs'>
 					{statusLabel}
 				</Badge>

@@ -190,6 +190,16 @@ export {
 	PopoverTitle,
 	PopoverDescription,
 } from "@/components/overlays/popover";
+export {
+	CommentBox,
+	CommentQuote,
+	CommentText,
+	CommentThread,
+	type CommentAuthor,
+	type CommentBoxProps,
+	type CommentThreadMessage,
+	type CommentThreadProps,
+} from "@/components/overlays/comment-thread";
 export { PublishItems, PublishPopover, type PublishItem, type PublishPath, type PublishPopoverProps } from "@/components/overlays/publish-popover";
 export {
 	SharePopover,

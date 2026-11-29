@@ -26,6 +26,7 @@ export {
   dismissVariants,
   overlayVariants,
   dialogVariants,
+  pinDropVariants,
   panelVariants,
   slideVariants,
   carouselVariants,

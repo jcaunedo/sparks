@@ -46,8 +46,11 @@ export type ReviewProfile = {
 	 * and the clarification Sparks proposes: the words it replaces in the criterion, and where they come from.
 	 */
 	buildFlag?: { part: string; text: string; from: string; to: string; why: string };
-	/** The recommendation once it's been evaluated. */
-	recommendation: (evaluation: Evaluation) => string;
+	/**
+	 * The recommendation once it's been evaluated. `assessed`: the team's assessments of the published version, counted
+	 * as the team assessment card counts them (`supportOf`), so the numbers it quotes always match the card.
+	 */
+	recommendation: (evaluation: Evaluation, assessed: { support: number; total: number }) => string;
 	decision: (evaluation: Evaluation) => ReviewDecision;
 };
 
@@ -57,6 +60,10 @@ const prototypeLines = (directionId: string, changes: FitCheckChanges) => {
 	const pretend = built.pretend(changes).map((item) => item.replace(/\.$/, "").toLowerCase());
 	return [`What's pretend: ${pretend.length > 1 ? `${pretend.slice(0, -1).join(", ")} and ${pretend[pretend.length - 1]}` : pretend[0]}.`, `Sample data: ${built.sampleData}`];
 };
+
+/** "3 of the 5 reviewers support it; 2 don't yet.": the same counts as the team assessment card. */
+const supportOf = ({ support, total }: { support: number; total: number }) =>
+	support === total ? `All ${total} reviewers support it.` : `${support} of the ${total} reviewers support it; ${total - support} ${total - support === 1 ? "doesn't" : "don't"} yet.`;
 
 const rangeOf = (evaluation: Evaluation) =>
 	evaluation.measures[0].estimate
@@ -157,8 +164,8 @@ const fitCheck: ReviewProfile = {
 		to: "Given a part whose fit list has my vehicle's model but not its trim or engine, or that has no fit list at all,",
 		why: 'From the prototype: its "We\'re not sure this fits" message says the fit data doesn\'t cover the vehicle\'s trim and engine.',
 	},
-	recommendation: (evaluation) =>
-		`I'd recommend advancing, with real-user testing first. The simulation and business data support the hypothesis: "doesn't fit" returns are likely to drop ${rangeOf(evaluation)}, against a target of 25%. That's based on simulated scenarios, so the UX team's test of the fit message with real customers should come before the build. 3 of the 5 reviewers support it; the other 2 want the fit data and invoice reading checked first.`,
+	recommendation: (evaluation, assessed) =>
+		`I'd recommend advancing, with real-user testing first. The simulation and business data support the hypothesis: "doesn't fit" returns are likely to drop ${rangeOf(evaluation)}, against a target of 25%. That's based on simulated scenarios, so the UX team's test of the fit message with real customers should come before the build. ${supportOf(assessed)}`,
 	decision: () => ({
 		kind: "advance",
 		reason: "Advance. The case is clear and honest about what's still simulated. Test the fit message with customers first, as recommended.",
@@ -292,12 +299,12 @@ const checkoutCheck: ReviewProfile = {
 		"Can the order system change a part at checkout? How: a check with the orders team.",
 	],
 	openQuestions: [],
-	recommendation: (evaluation) =>
+	recommendation: (evaluation, assessed) =>
 		`I'd recommend advancing, with a small live test first. Business data supports the hypothesis: "doesn't fit" returns are likely to drop ${rangeOf(evaluation)}, against a target of 25%. ${
 			evaluation.findings.some((f) => f.id === "checkout-late" && f.status === "fixed")
 				? "With the fit checked in the cart, no one gave up the order in the scenarios, but that's simulated, so a live test with a share of orders should confirm online sales hold before it goes to everyone."
 				: "But the simulation suggests some customers give up the order at the warning, so a live test with a share of orders should show what happens to online sales before it goes to everyone."
-		} 4 of the 5 reviewers support it.`,
+		} ${supportOf(assessed)}`,
 	decision: () => ({
 		kind: "advance",
 		reason: "Advance, with the live test first. If online sales drop, we stop and look again at checking the fit earlier.",

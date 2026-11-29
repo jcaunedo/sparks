@@ -500,6 +500,40 @@ Exception: the pencil on Dana's answers in Sparks opens its tooltip above ("Chan
 
 ---
 
+## Tags in the comment box (`overlays/comment-thread/comment-thread.tsx`: `CommentBox`, `CommentText`)
+
+**Rule:** the box's field draws no text of its own (`text-transparent caret-foreground`); a layer under it (`aria-hidden`, `absolute inset-0`) draws the same text with `CommentText`, so a tag shows as a pill. The two must lay text out identically: the same `px-1 py-2 text-sm break-words`, `whitespace-pre-wrap` on the layer, and its `scrollTop` follows the field's. The pill takes no room of its own: no padding, margin, border or other weight; its extra fill is a shadow.
+
+```tsx
+<span className='rounded-sm bg-brand-muted text-primary shadow-[0_0_0_2px_var(--color-brand-muted)] [box-decoration-break:clone]'>
+```
+
+**Why:** a field can't style part of its text. If the pill took any width (`px-1`, `font-medium`), every character after it would drift from where the caret and selection really are.
+
+**How to apply:** check: in "Overlays/Comment Thread" → Replied, type "Thanks @pri", pick Priya Shah, type on: the caret sits right after the last letter, and selecting text highlights exactly the letters drawn. Change the pill's look only with colors, corners and shadow.
+
+---
+
+## A dialog with a fixed header and footer (`sparks/review/development-handoff.tsx`)
+
+**Rule:** a dialog whose header and footer stay while its middle scrolls puts the height limit on **its own wrapper inside** `DialogContent`, not on `DialogContent`: a flex column with a max height, the header and footer `shrink-0`, the middle `min-h-0 flex-1 overflow-y-auto`. `DialogContent` gets `gap-0 p-0` and the width.
+
+```tsx
+<DialogContent className='gap-0 p-0 sm:max-w-[880px]'>
+	<div className='flex max-h-[calc(100dvh-2rem)] flex-col sm:max-h-[calc(100dvh-4rem)]'>
+		<DialogHeader className='shrink-0 border-b …' />
+		<div className='scrollbar-subtle min-h-0 flex-1 overflow-y-auto …'>…</div>
+		<div className='flex shrink-0 … border-t …'>…</div>
+	</div>
+</DialogContent>
+```
+
+**Why:** `DialogContent` wraps its children in the motion layer that grows it in (`dialogVariants`), which takes no class. A max height on `DialogContent` alone leaves that layer at its content's height, so the whole dialog overflows the screen instead of the middle scrolling.
+
+**How to apply:** check "Review Development Handoff" at 1440×900 and 390×800: the title and "Create in Jira" stay in view while the sections scroll. On phones the long helper line moves into the scrolling part (`sm:hidden` / `hidden sm:block`), so the fixed parts leave room to read.
+
+---
+
 ## Inline alert colors (`feedback/inline-alert/inline-alert.tsx`)
 
 **Rule:** every tone is its subtle fill, its muted border and its own color for the icon, text and action: `border-info-muted bg-info-subtle text-info`, `success`, `destructive`, `warning` the same way. Padding is 1px less than Figma's (`py-[7px] ps-[11px] pe-[7px]`), since Figma draws the border inside its padding and CSS adds it: 40px tall.
@@ -780,6 +814,8 @@ return (
 
 ---
 
+The same reset is on each comment pin (`Pin`, `sparks/prototype/prototype-comments.tsx`), so a reviewer's pin that comes in lands (`pinDropVariants`) instead of just appearing.
+
 ## Prototype title is the versions menu (`sparks/shared/versions-menu.tsx`)
 
 **Rule:** the direction's name on the left of the prototype's toolbar is a `DropdownMenu` trigger (inside the `h2`): base semibold `text-foreground-prominent`, a 16px `ChevronDown` (`text-icon`) 4px after it, and "Version {n}" under it, outside the trigger (`text-xs` ~~`text-foreground-subtle`~~ `text-muted-foreground`, colors/foreground/muted: stronger, so the version and when it was published read). The menu opens with `sideOffset={26}`: 8px under "Version {n}" (its 18px line). No history icon among the toolbar's actions. With more than one path, the paths are radio items at the top of the same menu ("Paths"); there's no separate path `Select`.
@@ -917,8 +953,8 @@ return (
 - **Above the list:** the title on the left and search with "New idea" on the right, on one row; the tabs 16px under it (`gap-4`); the list 32px under the tabs (`Tabs` `gap-8`).
 - **"New idea":** a 16px `Plus` on the left of the label, `gap-1.5 ps-2.5 pe-3.5` (106 × 36, as Figma's 51:5056): Figma's 8px padding plus the icon's 2px gives 10px before the plus, the label's 6px sides give 6px between them and 14px after. Not `px-3.5` (no room for the icon, and 4px too wide on the left).
 - **Column names** (Figma "Frame 10121829"): "Idea", "Share with", "Created", "Evaluation", "Status", `text-sm text-muted-foreground`, `px-4 py-[11px]` (42px), `rounded-t-lg`, on `bg-[color-mix(in_srgb,var(--background-subtle)_60%,var(--background))]`. Figma's raw `#f9fafa` is exactly that mix, which follows dark mode. `aria-hidden`: each row is one link, and its cells start with their column name in `sr-only` text.
-- **Columns:** one grid for the names and every row, each on it (`col-span-full grid grid-cols-subgrid`): `grid-cols-[408px_repeat(3,minmax(0,1fr))_max-content] gap-x-6`. The idea cell has `pe-8` inside its column: its name and summary are cut 32px before the column ends, 56px clear of "Share with" with the gap, without moving the columns. The first track is 408px because in a subgrid the row's 16px padding sits inside the first column: 16 + 392 + the 24px gap puts "Share with" at 680px at 1728, where Figma's starts (its 400px idea block plus a 16px gap). Then three equal columns (sharing, created, validation), then the status as wide as the list's widest label, left-aligned.
-- **Rows:** 96px, `px-4 py-5`, a 1px `border-border` between rows and above the first. The idea cell is the preview and the name with the summary, 16px apart. The preview is `h-14 aspect-[4/3] rounded-[4.667px]` (Figma 74.3 × 56). Without a preview image, the tile is a Sparks logo color at 10% on the background, cycling tangerine, amethyst, clover, citrine: `bg-[color-mix(in_srgb,var(--tangerine)_10%,var(--background))]`. Name `lg semibold`, summary `sm` (foreground, not muted: Figma binds foreground).
+- **Columns:** one grid for the names and every row, each on it (`col-span-full grid grid-cols-subgrid`): `grid-cols-[408px_repeat(3,minmax(0,1fr))_max-content] gap-x-6`. The idea cell has `pe-8` inside its column: its name and summary are cut 32px before the column ends, 56px clear of "Share with" with the gap, without moving the columns. The first track is 408px because in a subgrid the row's 16px padding sits inside the first column: 16 + 392 + the 24px gap puts "Share with" at 680px at 1728, where Figma's starts (its 400px idea block plus a 16px gap). Then three equal columns (sharing, created, validation), then the status as wide as the list's widest label, left-aligned, with `pe-8` inside it when the "…" column follows: the longest status ("Waiting for a decision · Nov 18") ends 40px before the "…" button (32 + the 24px gap, less the 16px the button reaches back into it; about 50px to its dots), not 8px.
+- **Rows:** 96px, `px-4 py-5`, a 1px `border-border` between rows and above the first. The idea cell is the preview and the name with the summary, 16px apart. The preview is `h-14 aspect-[4/3] rounded-[4.667px]` (Figma 74.3 × 56). Without a preview image, the tile is a Sparks logo color at 10% on the background, cycling tangerine, amethyst, clover, citrine: `bg-[color-mix(in_srgb,var(--tangerine)_10%,var(--background))]`; in "Shared with you", the logo's other two, cerulean then sapphire, so a shared idea reads apart from hers. The "Your ideas" icon (pencil-sparkles, 24px) sits in the middle, in the tile's color at its 400 step (`text-(--tangerine-400)`). Name `lg semibold`, summary `sm` (foreground, not muted: Figma binds foreground).
 - **Status badge:** `flat` at `xs` (24px, 14px text). Tones: Plan `purple`, Prototype `sky`, Evaluate `yellow`, Review `blue`, waiting `amber` (the flamingo palette, Figma's orange-red), advanced `green`, stopped `neutral`.
 
 **Why:** Figma's tile and header colors are raw hex values that are exact mixes of existing tokens; `color-mix` reproduces them without new tokens and follows the theme. Figma splits the row's second half into four equal columns, about 178px each at 1728. A long status ("Waiting for a decision · Nov 18" is about 215px) runs over the column before it in equal columns, so the status column is `max-content` and the other three share what's left (about 168px each); the columns still line up from row to row. Don't go back to equal `flex-1` columns per row, and don't set the first track to Figma's 400px, which puts every column 8px off.

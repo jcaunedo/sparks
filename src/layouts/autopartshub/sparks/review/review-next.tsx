@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CircleAlert, CircleCheck, Pencil } from "lucide-react";
+import { CircleAlert, CircleCheck, ExternalLink, Pencil } from "lucide-react";
 import { motion } from "motion/react";
 
 import { AssistantMessage } from "@/components/chat/assistant-message";
@@ -40,35 +40,29 @@ type BuildFlag = {
 };
 
 /**
- * Creating an advanced idea in Jira for the team who builds it (prds/sparks-review.md, "Creating it in Jira"): an epic in
- * their project, with one story per user story and its acceptance criteria, each linking back to the idea. One way:
- * the idea in Sparks stays where it's decided. `creating` while it's sent; `created`, with the epic's key.
+ * The development handoff of an advanced idea (prds/sparks-development-handoff.md): "Development handoff" opens the
+ * dialog with Sparks's draft of a Jira story (`DevelopmentHandoffDialog`); once it's created, the story's key and "View
+ * in Jira" take its place, the same on the card and in Review status. One story per published version: a version
+ * already handed off shows its story, never the button again.
  */
-type JiraHandoff = {
-	/** The team's Jira project ("Online shopping (SHOP)"). */
-	project: string;
-	/** How many stories it creates: one per user story. */
-	stories: number;
-	status: "idle" | "creating" | "created";
-	/** The epic, once created ("SHOP-412"), and where it is in Jira: its key links there, in a new tab. */
-	epic?: string;
-	url?: string;
-	onCreate: () => void;
+type DevelopmentHandoff = {
+	/** The published version it hands off: the one the teams assessed. */
+	version: number;
+	/** Once created: the story's key ("ECOM-1284"), where it is in Jira, its project, and the version it came from. */
+	created?: { key: string; url: string; project: string; version: number };
+	onOpen: () => void;
 };
 
-/** The epic's key, wherever it shows (the next step, the card): a link to it in Jira, in the link color, underlined. */
-function JiraEpicLink({ jira }: { jira: JiraHandoff }) {
-	if (!jira.url) return <span className='font-medium'>{jira.epic}</span>;
+/** "View in Jira": the story, in a new tab. Outlined, as the step's other buttons. */
+function ViewInJira({ url }: { url: string }) {
 	return (
-		<a
-			href={jira.url}
-			target='_blank'
-			rel='noreferrer'
-			className='rounded-sm text-link underline underline-offset-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
-		>
-			{jira.epic}
-			<span className='sr-only'> (opens Jira in a new tab)</span>
-		</a>
+		<Button variant='outline' asChild>
+			<a href={url} target='_blank' rel='noreferrer'>
+				View in Jira
+				<ExternalLink aria-hidden data-icon='inline-end' />
+				<span className='sr-only'> (opens in a new tab)</span>
+			</a>
+		</Button>
 	);
 }
 
@@ -101,8 +95,8 @@ type ReviewNext =
 			ready?: ReadyCheck[];
 			/** Advanced and shared: something the team who builds it flagged as unclear, with Sparks's fix. */
 			flag?: BuildFlag;
-			/** Advanced: creating it in Jira, for the team who builds it. */
-			jira?: JiraHandoff;
+			/** Advanced: the development handoff, a Jira story for the team who builds it. */
+			handoff?: DevelopmentHandoff;
 			shared: boolean;
 			onShare: () => void;
 			onEvaluate: () => void;
@@ -168,31 +162,37 @@ function BuildFlagFix({ flag }: { flag: BuildFlag }) {
 	);
 }
 
-/** "Create in Jira", after it's advanced: what it creates and where, then what was created. */
-function JiraStep({ jira, team }: { jira: JiraHandoff; team: string }) {
-	if (jira.status === "created")
+/**
+ * The development handoff, after it's advanced: what Sparks drafts and "Development handoff", which opens it to check
+ * before it's created; then the story that was created. Creating it never says development has started.
+ */
+function HandoffStep({ handoff, team }: { handoff: DevelopmentHandoff; team: string }) {
+	const { created } = handoff;
+	if (created)
 		return (
-			<div className='flex flex-col gap-1'>
-				<p className='flex items-start gap-2 text-base text-foreground'>
-					<CircleCheck aria-hidden className='mt-1 size-4 shrink-0 text-success' />
-					<span>
-						Created in Jira: epic <JiraEpicLink jira={jira} />, with {jira.stories} stories in {jira.project}. Each story has its acceptance
-						criteria and links back to this idea.
-					</span>
-				</p>
-				<p className={cn(note, "ps-6")}>Changes you make to the idea here don't update Jira.</p>
+			<div className='flex flex-col gap-3'>
+				<div className='flex flex-col gap-1'>
+					<p className='flex items-start gap-2 text-base text-foreground'>
+						<CircleCheck aria-hidden className='mt-1 size-4 shrink-0 text-success' />
+						<span>
+							Its story is in Jira for your team to plan: <span className='font-semibold'>{created.key}</span>, in {created.project}, from version {created.version}.
+						</span>
+					</p>
+					<p className={cn(note, "ps-6")}>Changes you make to the idea here don't update the story.</p>
+				</div>
+				<div>
+					<ViewInJira url={created.url} />
+				</div>
 			</div>
 		);
 	return (
 		<div className='flex flex-col gap-3'>
 			<p className='text-base text-foreground'>
-				Does {team} plan in Jira? Create it there: an epic in {jira.project}, with one story for each user story ({jira.stories}) and its acceptance criteria, each
-				linking back to this idea.
+				Ready to hand it to development? Sparks drafts one Jira story from version {handoff.version} for {team}, with its requirements, acceptance criteria and
+				links back to this idea. You check and refine it before it's created.
 			</p>
 			<div>
-				<NextButton onClick={jira.onCreate} disabled={jira.status === "creating"} aria-busy={jira.status === "creating" || undefined}>
-					{jira.status === "creating" ? "Creating in Jira…" : "Create in Jira"}
-				</NextButton>
+				<NextButton onClick={handoff.onOpen}>Development handoff</NextButton>
 			</div>
 		</div>
 	);
@@ -387,8 +387,8 @@ function ReviewNextStep({ next, className }: { next: ReviewNext; className?: str
 										</div>
 									</>
 								)}
-								{/* After sharing, so the team who builds it is named first; then the stories go where they plan. */}
-								{next.jira ? <JiraStep jira={next.jira} team={next.team} /> : null}
+								{/* After sharing, so the team who builds it is named first; then its story goes where they plan. */}
+								{next.handoff ? <HandoffStep handoff={next.handoff} team={next.team} /> : null}
 								{next.shared && next.flag ? <BuildFlagFix flag={next.flag} /> : null}
 							</>
 						) : next.decision === "iterate-validate" ? (
@@ -431,11 +431,11 @@ function ReviewNextStep({ next, className }: { next: ReviewNext; className?: str
 /**
  * The next step on the team assessment card (prds/sparks-review.md, "The Team assessment card"), so Dana sees what to do
  * without opening the full report: one sentence and its buttons. A step she can take in one selection runs from here
- * ("Share it with your team", "Create in Jira", "Evaluate it"); one she reads or edits first opens Review status at the
+ * ("Share it with your team", "Development handoff", "Evaluate it"); one she reads or edits first opens Review status at the
  * next step (`onOpen`). Nothing while the teams are still assessing it: "Send a reminder" is what she can do then.
  */
 function ReviewNextOnCard({ next, onOpen }: { next: ReviewNext; onOpen: () => void }) {
-	const content = ((): { text: React.ReactNode; actions: { label: string; onClick?: () => void; busy?: boolean }[] } | undefined => {
+	const content = ((): { text: React.ReactNode; actions: { label: string; onClick?: () => void; href?: string }[] } | undefined => {
 		switch (next.kind) {
 			case "publish":
 			case "in-review":
@@ -464,28 +464,29 @@ function ReviewNextOnCard({ next, onOpen }: { next: ReviewNext; onOpen: () => vo
 					return { text: `${next.owner} asked to iterate: "${next.reason}"`, actions: [{ label: "Evaluate it", onClick: next.onEvaluate }] };
 				if (next.decision === "iterate-choice")
 					return { text: `${next.owner} asked to go back to the choice: "${next.reason}"`, actions: [{ label: "Go back to the choice", onClick: next.onBackToChoice }] };
-				const jira = next.jira;
-				const inJira = jira?.status === "created" ? jira : undefined;
+				const created = next.handoff?.created;
 				return {
 					text: (
 						<>
-							{next.owner} advanced it
-							{next.shared || inJira ? ". It's " : ""}
-							{next.shared ? "shared with your team" : ""}
-							{next.shared && inJira ? " and " : ""}
-							{inJira ? (
+							{next.owner} advanced it.
+							{next.shared && created ? (
 								<>
-									in Jira as <JiraEpicLink jira={inJira} />
+									{" "}
+									It's shared with your team, and its story is in Jira as <span className='font-semibold'>{created.key}</span>.
+								</>
+							) : next.shared ? (
+								" It's shared with your team."
+							) : created ? (
+								<>
+									{" "}
+									Its story is in Jira as <span className='font-semibold'>{created.key}</span>.
 								</>
 							) : null}
-							.
 						</>
 					),
 					actions: [
 						...(next.shared ? [] : [{ label: "Share it with your team", onClick: next.onShare }]),
-						...(jira && jira.status !== "created"
-							? [{ label: jira.status === "creating" ? "Creating in Jira…" : "Create in Jira", onClick: jira.status === "creating" ? undefined : jira.onCreate, busy: jira.status === "creating" }]
-							: []),
+						...(next.handoff ? [created ? { label: "View in Jira", href: created.url } : { label: "Development handoff", onClick: next.handoff.onOpen }] : []),
 					],
 				};
 			}
@@ -497,15 +498,19 @@ function ReviewNextOnCard({ next, onOpen }: { next: ReviewNext; onOpen: () => vo
 			<p className='text-base text-foreground'>{content.text}</p>
 			{content.actions.length ? (
 				<div className='flex flex-wrap gap-2'>
-					{content.actions.map((action) => (
-						<NextButton key={action.label} onClick={action.onClick} disabled={!action.onClick} aria-busy={action.busy || undefined}>
-							{action.label}
-						</NextButton>
-					))}
+					{content.actions.map((action) =>
+						action.href ? (
+							<ViewInJira key={action.label} url={action.href} />
+						) : (
+							<NextButton key={action.label} onClick={action.onClick} disabled={!action.onClick}>
+								{action.label}
+							</NextButton>
+						),
+					)}
 				</div>
 			) : null}
 		</div>
 	);
 }
 
-export { ReadyToBuild, ReviewNextOnCard, ReviewNextStep, type BuildFlag, type JiraHandoff, type ReadyCheck, type ReviewNext };
+export { ReadyToBuild, ReviewNextOnCard, ReviewNextStep, type BuildFlag, type DevelopmentHandoff, type ReadyCheck, type ReviewNext };

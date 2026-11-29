@@ -2,7 +2,7 @@
 Created: Nov 21, 2026
 Created by: Julio Caunedo
 Last updated: Nov 28, 2026
-Latest update: what Dana adds from the conversation (files, links, notes) is confirmed by a toast, "Added to this idea's library", naming what was added, with "View" to open Library; the folder still bounces. Why: the bounce alone is easy to miss. It shows at the top center, as shadcn's.
+Latest update: what Dana adds from the conversation (files, links, notes) is confirmed by a toast, "Added to this idea's library", naming what was added, with "View" to open Library; the folder still bounces. An advanced idea goes to Jira through the development handoff, one story Dana checks first, instead of an epic with a story per user story ([sparks-development-handoff.md](sparks-development-handoff.md)). Why: the bounce alone is easy to miss; developers need one story that holds the requirements, criteria and context together.
 Recent updates: the Comments panel's first section is titled "Assessments" (was "Reviewers"), as in Review status, and opens at a person from their comments line there. Evaluate's and Review's explanations name the path in their title instead of showing a prototype card, and "Not evaluated" replaces "Not tested".
 Scope: the Sparks app as a whole: how it's reached, the start page, the concept workspace (the conversation, cards and the plan), the four steps (Plan, Prototype, Evaluate, Review) and how a concept moves through them, evidence and decisions, sharing, the decision log, knowledge, and how the Sparks assistant behaves in every step.
 Purpose: defines the frame every Sparks step works inside, so each step's own PRD only has to define what's specific to that step.
@@ -715,7 +715,7 @@ Rules for every share:
 - **Viewers can ask Sparks about the concept** ("Why not 'Flag often-returned parts'?"). Sparks answers only from what was shared with them, never from Dana's private conversation or her personal knowledge.
 - **Notifications:** people get a notification in AutoPartsHUB and an email when a concept is shared with them or a decision is asked of them. New comments on an idea are a notification too ("New comments", in "The concept workspace").
 
-✅ **Resolved:** an advanced concept stays in Sparks as a shareable concept that viewers can't change~~, instead of being exported or sent to a work tracker~~; once advanced, Dana can also create it in Jira, one way, each story linking back to it ([sparks-review.md](sparks-review.md), "Creating it in Jira"). Dana decides who sees it; the conversation is hidden unless she includes it; viewers can ask Sparks questions answered from the concept only.
+✅ **Resolved:** an advanced concept stays in Sparks as a shareable concept that viewers can't change~~, instead of being exported or sent to a work tracker~~~~; once advanced, Dana can also create it in Jira, one way, each story linking back to it~~; once advanced, Dana can also hand it to development as one Jira story she checks and refines first, created once per published version and linking back to it, one way ([sparks-development-handoff.md](sparks-development-handoff.md)). Dana decides who sees it; the conversation is hidden unless she includes it; viewers can ask Sparks questions answered from the concept only.
 
 ~~✅ **Resolved:** "Share" appears in the header only from Review on. Before Review, the concept stays private to Dana.~~
 

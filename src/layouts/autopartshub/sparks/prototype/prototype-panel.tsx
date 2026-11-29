@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ChevronLeft, ChevronRight, Maximize2, TriangleAlert, MessageCirclePlus, Monitor, MousePointerClick, Smartphone } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, TriangleAlert, MessageCirclePlus, Monitor, MousePointerClick, Smartphone } from "lucide-react";
 import { AnimatePresence, motion, useAnimationControls } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
@@ -283,8 +283,8 @@ function Switcher<T extends string>({
 /**
  * The prototype beside the conversation in the Prototype step (prds/sparks-prototype.md, "Trying it"): the audience and
  * device switchers (the device as icons), then icon buttons named in tooltips: "Edit element", "Add comment", the
- * versions and "Try it full screen" (Esc or "Back to Sparks" returns, focus back on the
- * button), with the prototype in a phone or desktop frame. Not in Figma yet.
+ * versions and "Try it full screen" (Esc or "Exit full screen" returns, focus back on the button; "Add comment" works there
+ * too), with the prototype in a phone or desktop frame. Not in Figma yet.
  */
 function PrototypePanel({
 	audiences,
@@ -447,10 +447,14 @@ function PrototypePanel({
 	React.useEffect(() => {
 		if (!fullScreen) return;
 		backRef.current?.focus();
-		const onKey = (event: KeyboardEvent) => event.key === "Escape" && closeFullScreen();
+		// Esc does one thing at a time: a comment's popover closes first, then commenting stops (above), then full screen.
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key !== "Escape" || commenting || document.querySelector("[data-slot=popover-content]")) return;
+			closeFullScreen();
+		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [fullScreen, closeFullScreen]);
+	}, [fullScreen, closeFullScreen, commenting]);
 
 	const note = <PrototypeNote />;
 	const deviceClasses = prototypeDeviceClasses;
@@ -664,9 +668,26 @@ function PrototypePanel({
 				<div role='dialog' aria-modal='true' aria-label='Prototype, full screen' className='fixed inset-0 z-50 flex flex-col gap-3 bg-background-subtle p-6'>
 					<div className='flex items-center justify-between'>
 						<span className='text-sm text-muted-foreground'>Esc to go back</span>
-						<Button ref={backRef} variant='outline' size='sm' onClick={closeFullScreen}>
-							Back to Sparks
-						</Button>
+						{/* The toolbar's own pair, as in the panel: "Add comment" (comments can be added full screen too), then
+						    "Exit full screen" (sparks.ds "minimize-2") where "Try it full screen" was. */}
+						<div className='flex items-center gap-2'>
+							{commentAuthor ? (
+								<HeaderIconButton
+									label='Add comment'
+									aria-pressed={commenting}
+									className={toggleClasses}
+									onClick={() => {
+										if (!commenting && pointing) onPointingChange?.(false);
+										setCommenting(!commenting);
+									}}
+								>
+									<MessageCirclePlus aria-hidden />
+								</HeaderIconButton>
+							) : null}
+							<HeaderIconButton ref={backRef} label='Exit full screen' onClick={closeFullScreen}>
+								<Minimize2 aria-hidden />
+							</HeaderIconButton>
+						</div>
 					</div>
 					{frame}
 				</div>

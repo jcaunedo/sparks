@@ -165,15 +165,19 @@ import {
 	sampleValidateStartedReply,
 } from "../validate/sample-validate";
 import { ReviewPanel, reviewerCommentNotes, reviewPartsOf, type IdeaComment, type Reviewer, type ReviewNext, type ReviewStatus } from "../review/review-panel";
-import { ReviewStatusPanel, ReviewTeamAssessment } from "../review/review-status";
+import { countAssessments, ReviewStatusPanel, ReviewTeamAssessment } from "../review/review-status";
 import { ReviewNextOnCard } from "../review/review-next";
+import { DevelopmentHandoffDialog } from "../review/development-handoff";
+import { handoffToJiraStory, type HandoffDraft, type HandoffSubmission } from "../review/handoff";
+import { JiraError } from "../review/jira";
+import { createSampleJiraClient, sampleJiraAssignees, sampleJiraProjects } from "../review/sample-jira";
+import { sampleHandoffDraft } from "../review/sample-handoff";
 import { sampleAssessmentStepMs, sampleReviewFeedback } from "../review/sample-review-status";
 import {
 	sampleConceptForReview,
 	sampleBuildFlag,
 	sampleBuildFlagMs,
 	sampleProductTeam,
-	sampleJira,
 	sampleReadyToBuild,
 	sampleTeamMember,
 	sampleDecision,
@@ -194,6 +198,7 @@ import {
 	sampleReviewBuilt,
 	sampleReviewBuildStepMs,
 	sampleReviewStepMs,
+	sampleReviewerCommentGapMs,
 	sampleReviewProposals,
 	sampleNotEvaluatedNote,
 	sampleReviewStartedReply,
@@ -257,6 +262,12 @@ const libraryItem = (kind: LibraryItem["kind"], label: string, { app, title }: P
 	...(title ? { title } : {}),
 	...(app ? { app } : {}),
 });
+
+/**
+ * The demo's reviewers' comments (`sampleReviewerPin`, `sampleReviewerIdeaComment`): played here, one reviewer at a
+ * time after she publishes, so they're never taken in all at once from the comments shared in an earlier run.
+ */
+const isSimulatedReviewerComment = (comment: { id: string }) => comment.id.startsWith("pin-") || comment.id.startsWith("idea-comment-");
 
 /**
  * What Dana gave the idea in the conversation (prds/sparks.md, "The idea's library"): the live app's address, once she
@@ -480,8 +491,12 @@ const withAnswer = (
 /** The decision as recorded: who decided, what, why and when. */
 type ReviewDecisionRecord = ReviewDecision & { owner: string; date: string };
 
-/** Story-only: Review opens already published (`ReviewPublished`), with no assessment in yet. */
-type PrototypeProps = SparksWorkspaceProps & { startPublished?: boolean };
+/**
+ * Story-only: Review opens already published (`ReviewPublished`), with no assessment in yet; or advanced
+ * (`ReviewAdvanced`): every assessment in, the recommendation sent and the decision made. `jiraFailsFirst`: the demo's
+ * Jira fails the first try, to show the handoff's failure and "Try again" (`ReviewHandoffFails`).
+ */
+type PrototypeProps = SparksWorkspaceProps & { startPublished?: boolean; startAdvanced?: boolean; jiraFailsFirst?: boolean };
 
 /** A new concept's name until Sparks names it, the same words as the button that created it. */
 const newIdeaName = "New idea";
@@ -857,8 +872,11 @@ function WorkspacePrototype(props: PrototypeProps) {
 		remindedAt?: string;
 		/** In the demo, the people a reminder brought in (by id): they answer too, though Sparks didn't suggest them. */
 		reminded?: string[];
-		/** Advanced: "Create in Jira" (prds/sparks-review.md, "Creating it in Jira"): being created, then created. */
-		jira?: "creating" | "created";
+		/**
+		 * Advanced: the development handoff (prds/sparks-development-handoff.md): Sparks's draft of the Jira story, with her
+		 * edits (kept when the dialog closes), and where creating it stands. Created, it keeps the story and its version.
+		 */
+		handoff?: { draft: HandoffDraft; submission: HandoffSubmission };
 		/**
 		 * Advanced and shared: what the team who builds it flagged as unclear, Sparks's fix (hers to edit) and what she did
 		 * (prds/sparks-review.md, "Something unclear after it advances").
@@ -877,7 +895,39 @@ function WorkspacePrototype(props: PrototypeProps) {
 		// A story (or an idea reopened) that starts on Review, or past it: the idea, put together.
 		(props.reachedStep ?? props.currentStep) === "review"
 			? {
-					[planChoiceId]: props.startPublished
+					[planChoiceId]: props.startAdvanced
+						? (() => {
+								// Advanced (`ReviewAdvanced`): published two days ago, every suggested reviewer's view in, her recommendation
+								// sent and the decision owner's decision made today. Not shared yet; no story in Jira yet.
+								const data = dataFor(planChoiceId);
+								const changes = data.versions[data.versions.length - 1].changes;
+								const evaluation = lastFinishedRun(initialRuns)?.evaluation;
+								const views = sampleReviewerViews(changes, planChoiceId);
+								const publishedAt = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString();
+								const decision = sampleDecision(evaluation, planChoiceId);
+								const date = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+								const version = data.versions.length;
+								const reviewers = sampleReviewersFor(planChoiceId).map((r): Reviewer => ({ ...r, status: "view", at: publishedAt, ...views[r.id], version }));
+								const counted = countAssessments(reviewers, version);
+								return {
+									status:
+										decision.kind === "advance"
+											? { kind: "advanced" as const, owner: sampleDecisionOwner.name, date, reason: decision.reason }
+											: { kind: "ready" as const },
+									reviewers,
+									ticks: 0,
+									skipped: !evaluation,
+									evaluatedRun: lastFinishedRun(initialRuns)?.startedAt,
+									openQuestions: [],
+									changes: { made: false },
+									recommendation: sampleRecommendation(evaluation, planChoiceId, { support: counted.support, total: counted.invited }),
+									submitted: true,
+									decision: { ...decision, owner: sampleDecisionOwner.name, date },
+									published: version,
+									publishedAt,
+								};
+							})()
+						: props.startPublished
 						? {
 								// Published (version 1) just now, to the suggested teams; nobody has assessed it yet.
 								status: { kind: "in-review" },
@@ -1121,12 +1171,78 @@ function WorkspacePrototype(props: PrototypeProps) {
 	})();
 	/** What Review is waiting for, at the top of the idea for review (`ReviewNextStep`). */
 	// In the demo, the reviewers Sparks suggested answer; anyone else she added stays invited (pending in the team
-	// assessment), so the reviews are in once the suggested ones have.
-	// A reminder brings some of the others in (`reminded`), so it shows what it does.
+	// assessment) until a reminder brings them in (`reminded`), so the reviews are in once everyone has answered.
 	const answersInDemo = (r: Reviewer) => sampleReviewersFor(reviewId).some((s) => s.id === r.id) || Boolean(review?.reminded?.includes(r.id));
-	const reviewsIn = Boolean(
-		review?.reviewers.some(answersInDemo) && review.reviewers.filter(answersInDemo).every((r) => r.status === "view"),
-	);
+	// The reviews are in when everyone asked has assessed the published version: when the team assessment card reads
+	// "5 of 5" (prds/sparks-review.md, "The assessment data"). Its counts are the ones every sentence about them quotes.
+	const assessed = review?.published !== undefined ? countAssessments(review.reviewers, review.published) : undefined;
+	const reviewsIn = Boolean(assessed && assessed.invited > 0 && assessed.pending === 0);
+	const assessedViews = review?.reviewers.filter((r) => r.status === "view" && r.version === review.published) ?? [];
+	const assessedSupport = { support: assessed?.support ?? 0, total: assessed?.invited ?? 0 };
+	// The development handoff (prds/sparks-development-handoff.md): the dialog, and the demo's Jira, which sends nothing
+	// (`sample-jira.ts`; a real `JiraClient` replaces it).
+	const [handoffOpen, setHandoffOpen] = React.useState(false);
+	const jira = React.useMemo(() => createSampleJiraClient({ failFirst: props.jiraFailsFirst }), [props.jiraFailsFirst]);
+	const handoffSubmission = review?.handoff?.submission;
+	// One story per published version: created for the version the teams see, it shows instead of the button.
+	const handoffCreated =
+		handoffSubmission?.status === "created" && handoffSubmission.version === review?.published
+			? { key: handoffSubmission.issue.key, url: handoffSubmission.issue.url, project: handoffSubmission.project, version: handoffSubmission.version }
+			: undefined;
+	/** Sparks drafts the story the first time (and again for a newer published version); her edits stay otherwise. */
+	const openHandoff = () => {
+		if (!review || review.published === undefined || !review.publishedAt) return;
+		const { published, publishedAt } = review;
+		if (review.handoff?.draft.source.version !== published) {
+			// Where each reference opens: the published idea (with its prototype) as the team who builds it gets it; the rest
+			// at placeholder addresses in Sparks, by version.
+			const base = `https://autopartshub.example.com/sparks/ideas/${conceptName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+			const draft = sampleHandoffDraft({
+				idea: conceptName,
+				path: { id: reviewId, name: pathLabel(reviewId) },
+				version: published,
+				publishedAt,
+				concept: concept(),
+				changes: reviewChanges,
+				evaluation: reviewEvaluation,
+				reviewers: review.reviewers,
+				links: {
+					idea: base,
+					specs: storyHref(storyIds.sparksAdvancedIdea),
+					prototype: storyHref(storyIds.sparksAdvancedIdea),
+					evaluation: `${base}/evaluation?version=${published}`,
+					assessment: `${base}/review-status?version=${published}`,
+				},
+				projectId: sampleJiraProjects[0].id,
+			});
+			setReview((current) => (current ? { ...current, handoff: { draft, submission: { status: "draft" } } } : current));
+		}
+		setHandoffOpen(true);
+	};
+	/** "Create in Jira": once at a time, and never twice for the same version; a failure keeps everything she wrote. */
+	const createHandoffStory = () => {
+		const handoff = review?.handoff;
+		if (!handoff || handoff.submission.status === "creating" || handoff.submission.status === "created") return;
+		const id = reviewId;
+		const { draft } = handoff;
+		const setSubmission = (submission: HandoffSubmission) =>
+			setReviewFor(id, (current) => (current?.handoff ? { ...current, handoff: { ...current.handoff, submission } } : current));
+		setSubmission({ status: "creating" });
+		jira
+			.createStory(handoffToJiraStory(draft))
+			.then((issue) =>
+				setSubmission({
+					status: "created",
+					issue,
+					project: sampleJiraProjects.find((p) => p.id === draft.projectId)?.name ?? draft.projectId,
+					summary: draft.summary.trim(),
+					version: draft.source.version,
+				}),
+			)
+			.catch((error: unknown) =>
+				setSubmission({ status: "failed", error: error instanceof JiraError ? error.message : "Something went wrong on the way to Jira." }),
+			);
+	};
 	const reviewNext = ((): ReviewNext | undefined => {
 		if (!review || review.buildStep !== undefined) return undefined;
 		const latest = reviewData.versions.length;
@@ -1179,19 +1295,13 @@ function WorkspacePrototype(props: PrototypeProps) {
 							onSkip: () => update({ buildFlag: { ...review.buildFlag!, outcome: "skipped" } }),
 						}
 					: undefined,
-				// Advanced: an epic in her product team's Jira project, one story per user story (pretend: nothing is sent).
-				jira:
-					review.decision.kind === "advance"
+				// Advanced: the development handoff, one Jira story from the published version (pretend: nothing is sent).
+				handoff:
+					review.decision.kind === "advance" && review.published !== undefined
 						? {
-								project: sampleJira.project,
-								stories: concept().stories.length,
-								status: review.jira ?? "idle",
-								epic: sampleJira.epic,
-								url: sampleJira.url,
-								onCreate: () => {
-									update({ jira: "creating" });
-									window.setTimeout(() => setReviewFor(reviewId, (current) => (current ? { ...current, jira: "created" } : current)), sampleJira.createMs);
-								},
+								version: review.published,
+								created: handoffCreated,
+								onOpen: openHandoff,
 							}
 						: undefined,
 				shared: Boolean(review.shared),
@@ -1222,7 +1332,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 		if (reviewsIn && !review.changes)
 			return {
 				kind: "reviews",
-				...sampleReviewSummary(reviewChanges, reviewId),
+				...sampleReviewSummary(reviewChanges, reviewId, assessedViews),
 				proposals: sampleReviewProposals(reviewChanges, reviewId),
 				onMake: () => {
 					const proposed = sampleReviewChanges(reviewChanges, reviewId);
@@ -1246,7 +1356,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 				done: review.changes?.done,
 				stale: review.published !== undefined && latest > review.published ? { seen: review.published, now: latest } : undefined,
 				owner,
-				onDraft: () => update({ recommendation: sampleRecommendation(reviewEvaluation, reviewId) }),
+				onDraft: () => update({ recommendation: sampleRecommendation(reviewEvaluation, reviewId, assessedSupport) }),
 			};
 		if (review.published !== undefined) return { kind: "in-review", version: review.published, stale: latest > review.published ? latest : undefined };
 		return {
@@ -1325,16 +1435,33 @@ function WorkspacePrototype(props: PrototypeProps) {
 				const pin = commented.status === "commented" ? sampleReviewerPin(commented.id, reviewId) : undefined;
 				// …and says something on a part of the idea.
 				const said = commented.status === "commented" ? sampleReviewerIdeaComment(commented.id, reviewId) : undefined;
-				if (said) setIdeaComments((current) => (current.some((c) => c.id === said.id) ? current : [...current, said]));
-				if (pin)
-					setPrototypeComments((current) =>
-						current.some((c) => c.id === pin.id) ? current : [...current, { ...pin, path: { id: reviewId, label: pathLabel(reviewId) } }],
-					);
+				// They land one reviewer at a time, a few seconds apart (`commentQueue`), so the demo shows them coming in.
+				if (pin || said) setCommentQueue((queue) => [...queue, { pin, said }]);
 			},
 			status === "view" ? sampleAssessmentStepMs : sampleReviewStepMs,
 		);
 		return () => window.clearTimeout(timer);
 	}, [review, reviewChanges, reviewId]);
+	// The reviewers' comments, waiting to land: one reviewer's pin and comment on the idea at a time, at least
+	// `sampleReviewerCommentGapMs` apart (the first at once), each dated as it lands; the pins drop in (`Pin` `appear`).
+	const [commentQueue, setCommentQueue] = React.useState<{ pin?: PrototypeComment; said?: IdeaComment }[]>([]);
+	const lastCommentLanded = React.useRef(0);
+	React.useEffect(() => {
+		if (!commentQueue.length) return;
+		const wait = Math.max(0, lastCommentLanded.current + sampleReviewerCommentGapMs - Date.now());
+		const timer = window.setTimeout(() => {
+			lastCommentLanded.current = Date.now();
+			const [{ pin, said }, ...rest] = commentQueue;
+			const createdAt = new Date().toISOString();
+			if (said) setIdeaComments((current) => (current.some((c) => c.id === said.id) ? current : [...current, { ...said, createdAt }]));
+			if (pin)
+				setPrototypeComments((current) =>
+					current.some((c) => c.id === pin.id) ? current : [...current, { ...pin, createdAt, path: { id: reviewId, label: pathLabel(reviewId) } }],
+				);
+			setCommentQueue(rest);
+		}, wait);
+		return () => window.clearTimeout(timer);
+	}, [commentQueue, reviewId]);
 	// Review status (prds/sparks-review.md, "Review status"): in the prototype's place on the right, until she goes back.
 	// The prototype stays mounted underneath, hidden, so its version, device and screen are as she left them.
 	const [reviewStatusOpen, setReviewStatusOpen] = React.useState(false);
@@ -1403,8 +1530,9 @@ function WorkspacePrototype(props: PrototypeProps) {
 		enabled: publishedAny,
 		adopt: (c) => ({ ...c, path: { id: reviewId, label: pathLabel(reviewId) } }),
 		onIncoming: (ids) => setNewComments((current) => [...current, ...ids.filter((id) => !current.includes(id))]),
+		simulated: isSimulatedReviewerComment,
 	});
-	useDemoSharedComments("idea", ideaComments, setIdeaComments, { enabled: publishedAny });
+	useDemoSharedComments("idea", ideaComments, setIdeaComments, { enabled: publishedAny, simulated: isSimulatedReviewerComment });
 	// "Share": who has access, Dana first; added people and departments after her, newest last, each once.
 	// The parts of the plan she's changed (by changing an answer) since the prototype last matched it: while there are
 	// any, the prototype shows a note (prds/sparks-prototype.md, "When the plan changes").
@@ -2336,6 +2464,20 @@ function WorkspacePrototype(props: PrototypeProps) {
 								focus={statusFocus}
 							/>
 						) : null}
+						{/* Development handoff: opened from the card or Review status, the same dialog. */}
+						{review.handoff ? (
+							<DevelopmentHandoffDialog
+								open={handoffOpen}
+								onOpenChange={setHandoffOpen}
+								draft={review.handoff.draft}
+								onDraftChange={(draft) => setReview((current) => (current?.handoff ? { ...current, handoff: { ...current.handoff, draft } } : current))}
+								submission={review.handoff.submission}
+								onCreate={createHandoffStory}
+								projects={sampleJiraProjects}
+								assignees={sampleJiraAssignees}
+								notice={jira.simulated ? "Demo: the story is simulated. Nothing is sent to Jira." : undefined}
+							/>
+						) : null}
 						{/* As the teams get it: to try and comment on; changed in Prototype, so no "Edit element" and no restoring.
 						    Hidden, not gone, while Review status is open, so it comes back as she left it. */}
 						<PrototypePanel
@@ -2568,6 +2710,8 @@ const meta = {
 				key={`${args.conceptName}-${args.currentStep}-${args.messages[0]?.from === "user" ? args.messages[0].text : ""}`}
 				{...args}
 				startPublished={Boolean(parameters.startPublished)}
+				startAdvanced={Boolean(parameters.startAdvanced)}
+				jiraFailsFirst={Boolean(parameters.jiraFailsFirst)}
 			/>
 		);
 	},
@@ -2940,6 +3084,40 @@ export const ReviewReady: Story = {
 export const ReviewPublished: Story = {
 	args: ReviewReady.args,
 	parameters: { startPublished: true },
+};
+
+/**
+ * Review, advanced (prds/sparks-development-handoff.md): every assessment in, and Morgan Reyes's decision made. On the
+ * team assessment card, "Development handoff" opens Sparks's draft of the Jira story, to check, refine and create in
+ * Jira; once it's created (simulated), the card shows its key and "View in Jira". Not in Figma yet.
+ */
+export const ReviewAdvanced: Story = {
+	args: ReviewReady.args,
+	parameters: { startAdvanced: true },
+};
+
+/** The development handoff, open on Sparks's draft of the Jira story: the story's fields, then its sections, every line editable. */
+export const ReviewDevelopmentHandoff: Story = {
+	args: ReviewReady.args,
+	parameters: { startAdvanced: true },
+	play: async ({ canvasElement }) => {
+		// Once the card is there, open it.
+		for (let tries = 0; tries < 40; tries++) {
+			const button = [...canvasElement.ownerDocument.querySelectorAll("button")].find((b) => b.textContent === "Development handoff");
+			if (button) {
+				button.click();
+				return;
+			}
+			await new Promise((resolve) => window.setTimeout(resolve, 100));
+		}
+	},
+};
+
+/** The handoff when Jira fails: the first "Create in Jira" fails (simulated), keeps everything she wrote, and "Try again" creates it. */
+export const ReviewHandoffFails: Story = {
+	args: ReviewReady.args,
+	parameters: { startAdvanced: true, jiraFailsFirst: true },
+	play: ReviewDevelopmentHandoff.play,
 };
 
 /** "Go to Review instead" at the end of Prototype: Review opens with Evaluate skipped, "Not evaluated", the gap listed and the warning in "Known issues". */

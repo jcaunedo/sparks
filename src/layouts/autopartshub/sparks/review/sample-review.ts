@@ -246,6 +246,8 @@ export const sampleDepartmentsInWords = (directionId?: string) => {
 
 /** The reviewers' next status, one step at a time, in the demo. */
 export const sampleReviewStepMs = 700;
+/** The demo's reviewers' comments (a pin on the prototype, a comment on the idea) land at least this far apart, one reviewer at a time. */
+export const sampleReviewerCommentGapMs = 3000;
 
 /** Every reviewer as the author of what they write (name, team, photo), by their id, across the directions. */
 export const sampleReviewerPeople: Record<string, PrototypeCommentAuthor> = Object.fromEntries(
@@ -453,10 +455,13 @@ export function sampleReviewProposals(changes: FitCheckChanges, directionId?: st
 	];
 }
 
-/** The reviews in one sentence, and by topic. */
-export const sampleReviewSummary = (changes: FitCheckChanges, directionId?: string) => {
+/**
+ * The reviews in one sentence, and by topic. `views`: the views the team gave of the published version, the same ones
+ * the team assessment card counts, so "3 of the 5 reviewers…" always matches it.
+ */
+export const sampleReviewSummary = (changes: FitCheckChanges, directionId: string | undefined, views: Pick<Reviewer, "view">[]) => {
 	const profile = reviewProfileFor(directionId);
-	return { verdict: verdictOf(Object.values(profile.views(changes))), topics: profile.topics(changes) };
+	return { verdict: verdictOf(views), topics: profile.topics(changes) };
 };
 
 /** The views in one sentence, counted, so it always matches the team assessment: "6 of the 8 reviewers would advance it…". */
@@ -476,10 +481,10 @@ export const sampleReviewChanges = (changes: FitCheckChanges, directionId?: stri
 };
 
 /** The recommendation Sparks drafts for her, stating the evidence status apart from what it recommends. */
-export function sampleRecommendation(evaluation?: Evaluation, directionId?: string) {
+export function sampleRecommendation(evaluation: Evaluation | undefined, directionId: string | undefined, assessed: { support: number; total: number }) {
 	if (!evaluation)
 		return "I'd recommend iterating: evaluate it first. The hypothesis hasn't been tested, so there's no estimate of the effect yet. The reviewers support it, and Evaluate takes a few minutes.";
-	return reviewProfileFor(directionId).recommendation(evaluation);
+	return reviewProfileFor(directionId).recommendation(evaluation, assessed);
 }
 
 /** How long the decision takes in the demo. */
@@ -489,10 +494,3 @@ export const sampleDecisionMs = 3500;
 export function sampleDecision(evaluation?: Evaluation, directionId?: string): ReviewDecision {
 	return evaluation ? reviewProfileFor(directionId).decision(evaluation) : { kind: "iterate-validate", reason: "Evaluate it first, then bring it back." };
 }
-
-/**
- * "Create in Jira", once it's advanced (made up): her product team's Jira project, the epic it creates there and its
- * address (a placeholder, example.com: replace it with the company's Jira), and how long creating it takes in the demo.
- * Nothing is sent.
- */
-export const sampleJira = { project: "Online shopping (SHOP)", epic: "SHOP-412", url: "https://jira.example.com/browse/SHOP-412", createMs: 1400 };
