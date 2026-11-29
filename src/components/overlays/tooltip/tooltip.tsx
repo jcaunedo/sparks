@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 /**
  * Shares the open delay between tooltips. Optional: every `Tooltip` brings its own. Every tooltip waits
  * `motionDuration.tooltipDelay` (1s) under the pointer before it shows, a general rule (DESIGN.md → "Icon buttons have
- * a tooltip"); keyboard focus shows it at once (Radix).
+ * a tooltip"); keyboard focus shows it at once (Radix), other focus doesn't (`TooltipTrigger`).
  */
 function TooltipProvider({ delayDuration = motionDuration.tooltipDelay * 1000, ...props }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
 	return <TooltipPrimitive.Provider data-slot='tooltip-provider' delayDuration={delayDuration} {...props} />;
@@ -22,8 +22,29 @@ function Tooltip({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Root
 	);
 }
 
-function TooltipTrigger({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-	return <TooltipPrimitive.Trigger data-slot='tooltip-trigger' {...props} />;
+/**
+ * Focus shows the tooltip only when it comes from the keyboard (`:focus-visible`): focus moved by the app after a click
+ * (e.g. onto "Exit full screen" as full screen opens) doesn't, so a tooltip never shows unasked. Under the pointer it
+ * still shows after the delay (DESIGN.md → "Tooltips open on keyboard focus only").
+ */
+function TooltipTrigger({ onFocus, ...props }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
+	return (
+		<TooltipPrimitive.Trigger
+			data-slot='tooltip-trigger'
+			onFocus={(event) => {
+				onFocus?.(event);
+				let keyboard = true;
+				try {
+					keyboard = event.currentTarget.matches(":focus-visible");
+				} catch {
+					// A browser without `:focus-visible`: Radix's own behavior.
+				}
+				// Radix skips opening it when the event is already handled.
+				if (!keyboard) event.preventDefault();
+			}}
+			{...props}
+		/>
+	);
 }
 
 function TooltipContent({ className, sideOffset = 0, children, ...props }: React.ComponentProps<typeof TooltipPrimitive.Content>) {

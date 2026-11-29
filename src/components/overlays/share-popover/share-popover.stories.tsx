@@ -41,7 +41,7 @@ function ShareDemo({ open, recommended = true, roles }: { open?: boolean; recomm
 	return (
 		<SharePopover
 			title='Share idea'
-			description='People and departments you add see the idea and its prototype once you publish it.'
+			description='Add people or departments to your idea. Editors can access and collaborate now. Reviewers get access to the idea and its prototype when you publish.'
 			rolesHint='With "Can comment", they can also leave feedback. With "Can edit", they work on it with you right away, in your conversation with Sparks too.'
 			members={members}
 			roles={roles}

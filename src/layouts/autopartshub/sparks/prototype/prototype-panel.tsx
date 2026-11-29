@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2, TriangleAlert, MessageCirclePlus, Monitor, MousePointerClick, Smartphone } from "lucide-react";
+import { ChevronLeft, ChevronRight, Info, Maximize2, Minimize2, TriangleAlert, MessageCirclePlus, Monitor, MousePointerClick, Smartphone } from "lucide-react";
 import { AnimatePresence, motion, useAnimationControls } from "motion/react";
 
 import { Button } from "@/components/buttons/button";
@@ -156,9 +156,10 @@ function FitPhone({ children, after, className }: { children: React.ReactNode; /
 /** Under the device, outside it: nothing in the prototype is real (without taking room in its screens). Shared with Evaluate. */
 function PrototypeNote() {
 	return (
-		<p className='flex shrink-0 items-center gap-1.5 pt-2 text-xs text-muted-foreground'>
-			<TriangleAlert aria-hidden className='size-3.5 shrink-0' />
-			Prototype: made-up data, nothing is real.
+		// 10px on a 14px line, with a 12px info icon: a fact about the prototype, not a warning.
+		<p className='flex shrink-0 items-center gap-1 pt-2 text-[10px] leading-3.5 text-muted-foreground'>
+			<Info aria-hidden className='size-3 shrink-0' />
+			All prototype data is simulated.
 		</p>
 	);
 }

@@ -7,12 +7,15 @@ import { samplePersonPhoto } from "../../sample-data/sample-people";
  * the real list comes from the company directory.
  */
 
+/** Dana's job title and team, as Share lists her and under her name on her comments. */
+export const sampleOwnerDetail = "Product manager · Online shopping squad";
+
 /** Dana, the concept's owner: first in "Who has access". */
 export const sampleShareOwner = (firstName: string, avatarSrc?: string): ShareMember => ({
 	id: "owner",
 	kind: "person",
 	name: `${firstName} Morales (you)`,
-	detail: "Product manager · Online shopping squad",
+	detail: sampleOwnerDetail,
 	role: "owner",
 	avatarSrc,
 });
@@ -130,3 +133,12 @@ export const sampleDirectory: CommentMention[] = [
 
 /** Who can be tagged with "@" in a comment: everyone in the directory. */
 export const sampleMentionable = sampleDirectory;
+
+/**
+ * Who a reviewer can tag with "@" (prds/sparks-review.md, "What reviewers see and do"): Dana first, the idea's owner,
+ * who isn't in the directory they share with, then everyone in it. In Dana's own workspace it's `sampleMentionable`.
+ */
+export const sampleReviewerMentionable = (owner: { name: string; avatarSrc?: string }): CommentMention[] => [
+	{ id: "owner", kind: "person", name: owner.name, detail: sampleOwnerDetail.split(" · ")[1], avatarSrc: owner.avatarSrc },
+	...sampleDirectory,
+];

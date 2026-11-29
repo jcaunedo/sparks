@@ -63,7 +63,7 @@ type DirectionCardProps = Omit<React.ComponentProps<"section">, "title" | "child
 		locationKind?: "online" | "physical";
 		/** Words, not scores, in one row: e.g. Effect, Effort, Risk. */
 		ratings?: DirectionCardRating[];
-		/** Always shown, under the ratings, e.g. "The catch". */
+		/** Always shown, under the ratings, e.g. "Downside". */
 		lines?: DirectionCardLine[];
 		/** Shown with "Show more", e.g. "What's good", "How it works". A list in `content` gets the card's list style. */
 		details?: DirectionCardLine[];

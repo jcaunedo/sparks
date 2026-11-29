@@ -92,6 +92,24 @@ const dialogVariants: Variants = {
 };
 
 /**
+ * A popover (`PopoverContent`, and so Share, Publish, a comment's thread…): it slides `motionDistance.subtle` (8px) from
+ * its trigger (down when it opens below it; `custom` is the side it opens on) and grows from `motionScale.popIn` (98%)
+ * at the trigger's side (Radix's transform origin) as it fades in, on the enter curve at `normal` (300ms); it goes back
+ * the same way as it fades out on `exitTransition` (160ms). A short fade and a small move from the trigger (MOTION.md →
+ * Menus). Reduced motion: `fadeVariants`.
+ */
+type PopoverSide = "top" | "right" | "bottom" | "left";
+const popoverFrom = (side: PopoverSide = "bottom") => ({
+  x: side === "left" ? motionDistance.subtle : side === "right" ? -motionDistance.subtle : 0,
+  y: side === "top" ? motionDistance.subtle : side === "bottom" ? -motionDistance.subtle : 0,
+});
+const popoverVariants: Variants = {
+  initial: (side?: PopoverSide) => ({ opacity: 0, scale: motionScale.popIn, ...popoverFrom(side) }),
+  animate: { opacity: 1, scale: 1, x: 0, y: 0, transition: swapEnterTransition },
+  exit: (side?: PopoverSide) => ({ opacity: 0, scale: motionScale.popIn, ...popoverFrom(side), transition: exitTransition }),
+};
+
+/**
  * A comment's pin arriving while she's looking (someone else's, as it comes in): it grows from `motionScale.pinIn` (half
  * its size) as it fades in, on `responsiveSpring`, so it lands with a little give. Pass `transformOrigin` at its corner.
  * Pins already there when the view opens don't animate. Reduced motion: `fadeVariants`.
@@ -314,6 +332,7 @@ export {
   dismissVariants,
   overlayVariants,
   dialogVariants,
+  popoverVariants,
   pinDropVariants,
   panelVariants,
   slideVariants,

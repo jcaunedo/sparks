@@ -4,7 +4,7 @@ import type { Evaluation } from "../validate/validate-panel";
 import type { ChosenDraft } from "../plan/chosen-card";
 import type { DirectionDraft } from "../plan/direction-card";
 import { ideaCommentAt, type ConceptForReview, type IdeaComment, type Reviewer } from "./review-panel";
-import type { ReadyCheck } from "./review-next";
+import type { ReadyCheck, ReviewProposal } from "./review-next";
 import type { InvitationEmailProps } from "../invitation-email/invitation-email";
 import type { CommentScope, PrototypeComment, PrototypeCommentAuthor } from "../prototype/prototype-comments";
 import { reviewProfileFor, reviewProfiles, type ReviewDecision } from "./sample-review-directions";
@@ -22,7 +22,8 @@ const evidenceSourcesOf = (sources: string[]) =>
  */
 
 /** The decision owner Sparks suggests: the product lead for the area (prds/sparks-review.md, "The decision"). */
-export const sampleDecisionOwner = { name: "Morgan Reyes", role: "the product lead for online sales" };
+/** Who decides: `role` in a sentence ("Morgan Reyes, the product lead for online sales"), `title` and `team` on their row. */
+export const sampleDecisionOwner = { name: "Morgan Reyes", role: "the product lead for online sales", title: "Product lead", team: "Online sales" };
 
 /** What goes into the concept for review besides the prototype and the evaluation. */
 export type ReviewInputs = {
@@ -210,12 +211,6 @@ export const sampleReviewerFor = (
 
 /** Each person's view once they've given it, by their id, for the prototype as it stands. */
 export const sampleReviewerViews = (changes: FitCheckChanges, directionId?: string) => reviewProfileFor(directionId).views(changes);
-
-/**
- * In the demo, "Send a reminder" brings some of the people still pending in: about half of them, rounded up (3 → 2, 1 → 1),
- * so the card fills and there's still someone to remind again.
- */
-export const sampleRemindedCount = (pending: number) => Math.ceil(pending / 2);
 
 /**
  * The view of someone who answers after a reminder (not one of Sparks's suggested reviewers, so the direction has no view
@@ -445,36 +440,38 @@ export function sampleWithTeamsNote(reply: SparksReply, published: number): Spar
 }
 
 /** The changes Sparks proposes after the reviews: what it would do, and whether it touches the prototype. */
-export function sampleReviewProposals(changes: FitCheckChanges, directionId?: string) {
+export function sampleReviewProposals(
+	changes: FitCheckChanges,
+	directionId: string | undefined,
+	at: { nextVersion: number; published: number; owner: string },
+): ReviewProposal[] {
 	const profile = reviewProfileFor(directionId);
 	const change = profile.prototypeChange(changes);
 	return [
-		...(change ? [change.proposal] : []),
-		`Add to the open questions: ${lowerFirst(profile.question(changes))}`,
-		`Use engineering's effort, ${profile.effort.short}, instead of Sparks's rough one.`,
+		...(change
+			? [
+					{
+						id: "prototype",
+						title: "Update the prototype",
+						detail: `${change.proposal} Sparks saves it as version ${at.nextVersion}. Your reviewers keep seeing version ${at.published} until you publish an update, and Evaluate will need to run again on the new version.`,
+					},
+				]
+			: []),
+		{
+			id: "question",
+			title: "Add an open question",
+			// "so Morgan Reyes, the product lead for online sales, sees it": the owner's role is set off by commas.
+			detail: `"${profile.question(changes)}" goes under "Open questions" in the idea, so ${at.owner}${at.owner.includes(", ") ? "," : ""} sees it when deciding.`,
+		},
+		{
+			id: "effort",
+			title: "Use engineering's effort",
+			detail: `The idea's effort changes from Sparks's rough estimate to engineering's: ${lowerFirst(profile.effort.line.replace(/^Effort: /, "").replace(/ \(from engineering\)\.$/, "."))}`,
+		},
 	];
 }
 
-/**
- * The reviews in one sentence, and by topic. `views`: the views the team gave of the published version, the same ones
- * the team assessment card counts, so "3 of the 5 reviewers…" always matches it.
- */
-export const sampleReviewSummary = (changes: FitCheckChanges, directionId: string | undefined, views: Pick<Reviewer, "view">[]) => {
-	const profile = reviewProfileFor(directionId);
-	return { verdict: verdictOf(views), topics: profile.topics(changes) };
-};
-
-/** The views in one sentence, counted, so it always matches the team assessment: "6 of the 8 reviewers would advance it…". */
-function verdictOf(views: Pick<Reviewer, "view">[]) {
-	const total = views.length;
-	const advance = views.filter((v) => v.view && v.view !== "Don't advance yet").length;
-	const withChanges = views.filter((v) => v.view === "Advance with changes").length;
-	const changes = withChanges ? `, ${withChanges} of them with changes` : "";
-	if (advance === total) return `All ${total} reviewers would advance it${changes}.`;
-	return `${advance} of the ${total} reviewers would advance it${changes}; ${total - advance} wouldn't yet.`;
-}
-
-/** What "Make the changes" does: the prototype change (if any), the open question, engineering's effort. */
+/** What "Make these changes" does: the prototype change (if any), the open question, engineering's effort. */
 export const sampleReviewChanges = (changes: FitCheckChanges, directionId?: string) => {
 	const profile = reviewProfileFor(directionId);
 	return { prototype: profile.prototypeChange(changes), question: profile.question(changes) };
@@ -493,4 +490,20 @@ export const sampleDecisionMs = 3500;
 /** The decision owner's decision and why, for the recommendation she sent. */
 export function sampleDecision(evaluation?: Evaluation, directionId?: string): ReviewDecision {
 	return evaluation ? reviewProfileFor(directionId).decision(evaluation) : { kind: "iterate-validate", reason: "Evaluate it first, then bring it back." };
+}
+
+/**
+ * When a reviewer reached their status, for the demo, by their place in the list: the first "Just now", each one after
+ * it a while earlier, by a longer gap each time ("38 min ago", "2 hr ago", "4 hr ago"…), the same on every load. In
+ * the app, it's when it happened.
+ */
+export function sampleReviewerAt(index: number): string {
+	let minutes = 0;
+	for (let k = 1; k <= index; k++) {
+		let hash = 0;
+		for (const char of `gap-${k}`) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+		// Each gap a little longer than the last, so neighbors don't round to the same label.
+		minutes += 25 * k + (hash % 40);
+	}
+	return new Date(Date.now() - minutes * 60_000).toISOString();
 }

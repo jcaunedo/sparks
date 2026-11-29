@@ -193,7 +193,7 @@ function findingsFor(changes: FitCheckChanges): EvaluationFinding[] {
 			id: "fit-below-price",
 			title: "The fit message sits below the price and is easy to miss",
 			where: "Product page",
-			severity: "Hurts",
+			severity: "Negative impact",
 			method: "AI simulation, 2 of 6 customer scenarios",
 			fix: "Show the fit message right under the part's name, above the price.",
 			status: changes.fitAbovePrice ? "fixed" : "open",
@@ -202,7 +202,7 @@ function findingsFor(changes: FitCheckChanges): EvaluationFinding[] {
 			id: "unsure-dead-end",
 			title: '"We\'re not sure this fits" leaves people with no next step',
 			where: "Product page, a part with no fit data",
-			severity: "Hurts",
+			severity: "Negative impact",
 			method: "AI simulation, 1 of 6 customer scenarios",
 			fix: 'Add "See the fit list" and "Ask a store" under it.',
 			status: changes.unsureHelp ? "fixed" : "open",
@@ -211,7 +211,7 @@ function findingsFor(changes: FitCheckChanges): EvaluationFinding[] {
 			id: "fit-data-gaps",
 			title: "Fit data is missing for about 1 in 8 parts on vehicles over 15 years old",
 			where: "Every product page",
-			severity: "Hurts",
+			severity: "Negative impact",
 			method: "Engineering context, catalog data",
 			status: "open",
 		},
@@ -221,7 +221,7 @@ function findingsFor(changes: FitCheckChanges): EvaluationFinding[] {
 			id: "light-text",
 			title: "Light gray secondary text fails the contrast standard",
 			where: "Every screen",
-			severity: "Hurts",
+			severity: "Negative impact",
 			method: "Design system",
 			fix: "Use the design system's muted gray, which passes.",
 			status: "open",
@@ -333,7 +333,7 @@ function evaluationFor(changes: FitCheckChanges, version: number, previous: Eval
 		const findings = [
 			...body.findings.map((f) => ({ ...f, fixable: f.id in sampleFixes })),
 			...(changes.lightText
-				? [{ id: "light-text", title: "Light gray secondary text fails the contrast standard", where: "Every screen", severity: "Hurts" as const, method: "Design system", fix: "Use the design system's muted gray, which passes.", fixable: true, status: "open" as const }]
+				? [{ id: "light-text", title: "Light gray secondary text fails the contrast standard", where: "Every screen", severity: "Negative impact" as const, method: "Design system", fix: "Use the design system's muted gray, which passes.", fixable: true, status: "open" as const }]
 				: []),
 		];
 		return { ...body, findings, version, checks, sinceLast: sinceLastFor(previous, findings, body.measures[0].estimate) };

@@ -112,10 +112,12 @@ function NotificationsPopover({ notifications, now }: NotificationsPopoverProps)
 								// It opens what it's about: the popover doesn't stay over it.
 								if (notification.href) setOpen(false);
 							}}
-							className='flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-start outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring'
+							// 16px in, from a list that starts 16px out: the lead lines up with the title and the time with "Clear all",
+							// and the hover fill reaches 4px from the popover's sides. The ring is inset: the list scrolls, and clips.
+							className='relative flex w-full items-center gap-3 rounded-lg px-4 py-2.5 text-start outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
 						>
-							{/* The unread dot (the bell's sky), or its space, so the rows line up. */}
-							<span aria-hidden className={cn("size-2 shrink-0 rounded-full", notification.unread && "bg-(--sky-500)")} />
+							{/* The unread dot (the bell's sky), in the row's padding, 4px before the lead. */}
+							{notification.unread ? <span aria-hidden className='absolute top-1/2 left-1 size-2 -translate-y-1/2 rounded-full bg-(--sky-500)' /> : null}
 							<NotificationLead notification={notification} />
 							<span className='flex min-w-0 flex-1 flex-col'>
 								<span className='text-sm font-medium text-foreground'>
@@ -151,7 +153,8 @@ function NotificationsPopover({ notifications, now }: NotificationsPopoverProps)
 			</PopoverTrigger>
 			<PopoverContent align='end' sideOffset={8} className='flex w-[440px] flex-col gap-4 p-5' aria-label='Notifications'>
 				<div className='flex items-center justify-between gap-3'>
-					<Typography as='h2' size='lg' weight='semibold' className='text-foreground-prominent'>
+					{/* As every header popover's title (Publish, Share): lg bold, prominent. */}
+					<Typography as='h2' size='lg' weight='bold' className='text-foreground-prominent'>
 						Notifications
 					</Typography>
 					{items.length ? (
@@ -162,14 +165,15 @@ function NotificationsPopover({ notifications, now }: NotificationsPopoverProps)
 					) : null}
 				</div>
 				<Tabs defaultValue='unread' className='gap-3'>
-					<TabsList className='self-center'>
+					{/* On the left, under the title; both tabs as wide as the wider one. */}
+					<TabsList className='grid w-fit grid-cols-2 self-start'>
 						<TabsTrigger value='unread'>Unread</TabsTrigger>
 						<TabsTrigger value='all'>All</TabsTrigger>
 					</TabsList>
-					<TabsContent value='unread' className='max-h-[420px] overflow-y-auto'>
+					<TabsContent value='unread' className='-mx-4 max-h-[420px] overflow-y-auto'>
 						{unread.length ? list(unread) : empty("You're all caught up.")}
 					</TabsContent>
-					<TabsContent value='all' className='max-h-[420px] overflow-y-auto'>
+					<TabsContent value='all' className='-mx-4 max-h-[420px] overflow-y-auto'>
 						{items.length
 							? list(items)
 							: empty("All cleared. Nothing to show here now.", "Notifications older than 60 days are cleared automatically.")}

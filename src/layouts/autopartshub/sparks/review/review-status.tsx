@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { HeaderIconButton } from "../../header-icon-button";
 import { publishedFormat } from "../shared/versions-menu";
 import { ReviewerList, ReviewerStatus, type Reviewer } from "./review-panel";
-import { ReviewNextStep, type ReviewNext } from "./review-next";
+import { ReviewNextOnCard, ReviewNextStep, type ReviewNext } from "./review-next";
 
 /*
  * The team's assessment of a published idea (prds/sparks-review.md, "Team assessment" and "Review status"): one data
@@ -94,7 +94,7 @@ function RemindedOn({ at }: { at: string }) {
 
 /**
  * The team assessment card for one published version, the same component in both places (`TeamAssessment`): on the
- * idea's panel (`card`, with "View full report") and in Review status (`inset`, no action: its people are in the popovers and "Assessments"). Counted from the
+ * idea's panel (`card`, with "View full report") and in Review status (`inset`, no action: its people are in the popovers and "Each reviewer's assessment"), each with the same next step at the bottom (`footer`). Counted from the
  * reviewers, who are also its people: each legend item lists who's in it, by team, with their status (`ReviewerStatus`,
  * as in the reviewers' list). "Send a reminder" shows while anyone hasn't answered; once sent, when.
  */
@@ -107,18 +107,21 @@ function ReviewTeamAssessment({
 	onRemind,
 	onReviewerSelect,
 	footer,
+	progress,
 	className,
 }: {
 	reviewers: Reviewer[];
 	version: number;
 	context: "workspace" | "status";
+	/** The counts, the bar and the legend (`TeamAssessment` `progress`): off on the idea's panel once it's decided. */
+	progress?: boolean;
 	action?: TeamAssessmentAction;
 	/** When "Send a reminder" was selected (ISO), for the version published now. */
 	remindedAt?: string;
 	onRemind?: () => void;
-	/** Selecting a person in a popover: their assessment in Review status ("Assessments"). */
+	/** Selecting a person in a popover: their assessment in Review status ("Each reviewer's assessment"). */
 	onReviewerSelect?: (id: string) => void;
-	/** Last on the card, after a line: the next step (`ReviewNextOnCard`), on the idea's panel only. */
+	/** Last on the card, after a line: the next step (`ReviewNextOnCard`), on the idea's panel and in Review status alike. */
 	footer?: React.ReactNode;
 	className?: string;
 }) {
@@ -146,6 +149,7 @@ function ReviewTeamAssessment({
 			}))}
 			onPersonSelect={onReviewerSelect}
 			footer={footer}
+			progress={progress}
 			className={className}
 		/>
 	);
@@ -193,7 +197,7 @@ function reviewReport({
 			feedback.summary,
 			`AI-generated · Based on ${counts.received} ${counts.received === 1 ? "assessment" : "assessments"}`,
 			"",
-			"Recommended next steps",
+			"Suggestions from the assessments",
 			...feedback.nextSteps.map((step) => `- ${step}`),
 		);
 	lines.push("", "The team's assessments inform the decision. The decision owner makes it.");
@@ -231,13 +235,13 @@ type ReviewStatusPanelProps = {
 	/** Everyone asked to review it, with their team and where each one is: the team assessment counts their views. */
 	reviewers: Reviewer[];
 	/**
-	 * What each reviewer has written (`reviewerCommentNotes`), the line under them in "Assessments"; with
+	 * What each reviewer has written (`reviewerCommentNotes`), the line under them in "Each reviewer's assessment"; with
 	 * `onOpenComments`, a link to their comments in Comments.
 	 */
 	commentNotes?: Record<string, string>;
 	onOpenComments?: (id: string) => void;
 	/**
-	 * Where to open it (`key` tells a new request from the same one): a reviewer (`reviewer`, their id: "Assessments"
+	 * Where to open it (`key` tells a new request from the same one): a reviewer (`reviewer`, their id: "Each reviewer's assessment"
 	 * scrolls to them, at the top, and marks their row for a moment, e.g. after selecting them in the idea panel's team
 	 * assessment) or the next step (`"next-step"`, e.g. from the card's "See what Sparks would change").
 	 */
@@ -268,7 +272,7 @@ function ReviewStatusPanel({
 	className,
 }: ReviewStatusPanelProps) {
 	const { prefersReducedMotion } = useMotionPreference();
-	// A reviewer selected (here, or in the idea panel's card): their row in "Assessments" comes into view and is marked for
+	// A reviewer selected (here, or in the idea panel's card): their row in "Each reviewer's assessment" comes into view and is marked for
 	// a moment, as a part of the idea is when a comment on it is opened. The next step, from the card: it comes into view.
 	const [shown, setShown] = React.useState(focus);
 	React.useEffect(() => {
@@ -308,7 +312,9 @@ function ReviewStatusPanel({
 		if (!focus) titleRef.current?.focus({ preventScroll: true });
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
-	const shownNext = next && next.kind !== "publish" ? next : undefined;
+	// No next step before publishing, nor while the teams are assessing it: the header ("In review", "Publish update") and
+	// the team assessment above already say where it is (prds/sparks-review.md, "The next step").
+	const shownNext = next && next.kind !== "publish" && next.kind !== "in-review" ? next : undefined;
 	// The team assessment arrives from the idea's panel, where it folds up as this opens (Expand): here it opens the other
 	// way, its height growing from the top while it glides down from above, so it reads as the same card coming over
 	// (MOTION.md → "Review status's team assessment").
@@ -396,9 +402,17 @@ function ReviewStatusPanel({
 								remindedAt={remindedAt}
 								onRemind={onRemind}
 								onReviewerSelect={(id) => setShown({ target: { reviewer: id }, key: Date.now() })}
+								// The same next step as on the idea panel's card, so the card reads the same in both places; what opens
+								// Review status there ("See what Sparks would change") brings its next step into view here.
+								footer={
+									next ? (
+										<ReviewNextOnCard
+											next={next}
+											suggestions={feedback && counts.received > 0 ? feedback.nextSteps : undefined}
+										/>
+									) : undefined
+								}
 							/>
-							{/* The team recommends; it doesn't approve (prds/sparks-review.md, "Assessment lifecycle"). */}
-							<p className='px-1 text-sm text-muted-foreground'>The team's assessments inform the decision. The decision owner makes it, once you ask.</p>
 						</motion.div>
 					</motion.div>
 					<div className='flex flex-col divide-y divide-border [&>*]:py-6 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0'>
@@ -414,7 +428,8 @@ function ReviewStatusPanel({
 										AI-generated · Based on {counts.received} {counts.received === 1 ? "assessment" : "assessments"}
 									</p>
 								</section>
-								<StatusSection title='Recommended next steps'>
+								{/* What the reviews suggest, to read; what Sparks would change from it opens in the card above. */}
+								<StatusSection title='Suggestions from the assessments'>
 									<ul className='flex list-disc flex-col gap-1 ps-5 text-base text-foreground'>
 										{results.nextSteps.map((step) => (
 											<li key={step}>{step}</li>
@@ -422,17 +437,12 @@ function ReviewStatusPanel({
 									</ul>
 								</StatusSection>
 							</>
-						) : (
-							// Nothing to sum up before the first assessment: no results, no made-up summary.
-							<p className='text-base text-muted-foreground'>
-								The feedback summary and the next steps show here once the first assessment is in.
-							</p>
-						)}
+						) : null /* Nothing to sum up before the first assessment: no results, no made-up summary, no note about it. */}
 						{/* Review's next step and the teams reviewing, moved here from the idea's panel. */}
 						{shownNext ? <ReviewNextStep next={shownNext} /> : null}
 						{reviewers.length ? (
 							// Each person's assessment: their view and why, or how far they've got, and what they've commented.
-							<StatusSection title='Assessments'>
+							<StatusSection title="Each reviewer's assessment">
 								<ReviewerList reviewers={reviewers} size='base' marked={markedReviewer} notes={commentNotes} onOpenComments={onOpenComments} />
 							</StatusSection>
 						) : null}

@@ -214,3 +214,123 @@ export function sampleFixAgainReply(finding: FixedFinding, summary: string, vers
 		quickReplies: replies,
 	};
 }
+
+/*
+ * "Fix all" under Evaluate's findings (prds/sparks-validate.md, "Fixing and running again"): every open finding the
+ * prototype can fix, in one plan and one version. Plan first, as for one finding; the follow-ups stay for later.
+ */
+
+export const sampleMakeTheseChanges = "Make these changes";
+
+/** "1 and 2", "1, 2 and 3". */
+const numbers = (list: number[]) => (list.length < 2 ? `${list[0] ?? ""}` : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`);
+
+/** Her message, sent by "Fix all". */
+export const sampleFixAllMessage = (findings: FixedFinding[]) => `Fix all open findings: ${numbers(findings.map((f) => f.number))}.`;
+
+/** Which reply a "Fix all" answer is about: its plan waits for her. */
+export const sampleFixAllPlanId = "prototype-fixall-plan";
+
+/**
+ * The plan for every finding, one after the other (its title, then its steps), what's left out (open findings the
+ * prototype can't fix), and the version it will be. Nothing changes yet; "Make these changes" is the only reply.
+ */
+export function sampleFixAllPlanReply(findings: FixedFinding[], leftOut: number[], nextVersion: number): SparksReply {
+	const plans = findings
+		.map((finding) => `**Finding ${finding.number}: ${finding.title}**\n\n${planFor(finding.id).steps.map((step, i) => `${i + 1}. ${step}`).join("\n")}`)
+		.join("\n\n");
+	const left = leftOut.length
+		? ` Finding${leftOut.length === 1 ? "" : "s"} ${numbers(leftOut)} can't be fixed in the prototype, so I've left ${leftOut.length === 1 ? "it" : "them"}.`
+		: "";
+	return {
+		id: sampleFixAllPlanId,
+		from: "sparks",
+		thinking: ["Looking under the hood of each finding…", "Finding parts that fit in the design system…", "Planning the repairs together…"],
+		parts: [
+			{
+				kind: "text",
+				text: `Here's my plan for the ${findings.length} findings I can fix, as one version.${left}\n\n${plans}\n\nIt will be version ${nextVersion}, so you can always go back.\n\n**Should I make these changes?**\n\nIf not, tell me what you'd do instead, or fix them one at a time from Evaluate.`,
+			},
+		],
+		quickReplies: [sampleMakeTheseChanges],
+	};
+}
+
+/** Made: what changed, the version, and that only a new run can confirm it. */
+export function sampleFixAllMadeReply(findings: FixedFinding[], summaries: string[], version: number): SparksReply {
+	return {
+		id: "prototype-fixall-made",
+		from: "sparks",
+		parts: [
+			{
+				kind: "text",
+				text: `Done: ${listed(summaries)}. I've saved it as version ${version}.\n\nTry it on the prototype. Findings ${numbers(findings.map((f) => f.number))} stay to be checked until I run the evaluation again.\n\n**Ready for me to evaluate it again?**\n\nOr keep going: tell me what else to change.`,
+			},
+		],
+		quickReplies: [evaluateAgain],
+	};
+}
+
+/*
+ * A finding whose fix is another direction (prds/sparks-prototype.md, "Fixing a finding"): "Fix in the prototype", as for
+ * any finding. The prototype can't become that direction, so Sparks's plan is to build it as another path, beside this
+ * one. Plan first: nothing is built until she says so.
+ */
+
+/** Why this prototype can't fix it, by finding: the next sentence says what the other direction does instead. */
+const directionWhy: Record<string, string> = {
+	"flag-no-answer": "A flag can say a part comes back a lot, but not whether it fits the customer's vehicle.",
+};
+
+/** Its only reply: "Try "Fit check before you buy"" to build it, "Open "…"" once that path is built. */
+export const sampleTryDirection = (name: string, built: boolean) => `${built ? "Open" : "Try"} "${name}"`;
+
+/**
+ * The plan: build the direction as another path, keep this one as it is, and show the new one when it's ready. Built
+ * already: it offers to open it.
+ */
+export function sampleFixDirectionPlanReply(
+	finding: FixedFinding,
+	direction: { name: string; idea: string },
+	current: string,
+	built: boolean,
+): SparksReply {
+	const id = `prototype-fix-direction-${finding.id}`;
+	if (built)
+		return {
+			id,
+			from: "sparks",
+			parts: [
+				{
+					kind: "text",
+					text: `Finding ${finding.number} needs another direction, and "${direction.name}" is built already, as another path beside this one.\n\n**Should I open it?**\n\n"${current}" stays as it is; switch between them at the top of the prototype.`,
+				},
+			],
+			quickReplies: [sampleTryDirection(direction.name, true)],
+		};
+	const idea = direction.idea.charAt(0).toLowerCase() + direction.idea.slice(1);
+	return {
+		id,
+		from: "sparks",
+		thinking: [`Looking under the hood of finding ${finding.number}…`, "Checking what this prototype can become…", "Planning another path…"],
+		parts: [
+			{
+				kind: "text",
+				text: `This prototype can't fix it. ${directionWhy[finding.id] ?? ""} Another direction can: in "${direction.name}", ${idea}\n\n**Here's my plan:**\n\n1. Build "${direction.name}" as another path in your plan, beside this one.\n2. Keep "${current}" as it is, with its versions and its evaluation.\n3. Show you the new path when it's ready, to try and evaluate.\n\n**Should I build it?**\n\nIf not, tell me what you'd do instead.`,
+			},
+		],
+		quickReplies: [sampleTryDirection(direction.name, false)],
+	};
+}
+
+/** Which finding a direction's plan is about. */
+export function sampleFixDirectionStage(replyId: string): string | undefined {
+	return replyId.match(/^prototype-fix-direction-(.+)-\d+$/)?.[1];
+}
+
+/** "Open "…"": the path, and where the other one is. */
+export const sampleDirectionOpenedReply = (name: string, current: string): SparksReply => ({
+	id: "prototype-fix-direction-opened",
+	from: "sparks",
+	parts: [{ kind: "text", text: `Here's "${name}". "${current}" is where you left it; switch between them at the top of the prototype.` }],
+});

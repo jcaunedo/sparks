@@ -285,11 +285,12 @@ function DocList({
 					addRef.current = el;
 					if (!items.length) firstRef?.(el);
 				}}
-				variant='link'
+				// An outlined button (sm, 32px), 16px under the list (the column's 8px + 8px), so it reads as an action, apart from the items.
+				variant='outline'
 				size='sm'
 				disabled={disabled}
 				aria-describedby={invalid && !items.length ? errorId : undefined}
-				className='h-auto w-fit p-0 text-sm font-medium'
+				className='mt-2 w-fit'
 				onClick={() => insertAfter(items.length - 1)}
 			>
 				<Plus aria-hidden data-icon='inline-start' />
@@ -397,7 +398,7 @@ function DevelopmentHandoffDialog({ open, onOpenChange, draft, onDraftChange, su
 		>
 			<DialogContent
 				showCloseButton={!creating}
-				className='gap-0 p-0 sm:max-w-[880px]'
+				className='gap-0 p-0 sm:max-w-[700px]'
 				onEscapeKeyDown={(event) => creating && event.preventDefault()}
 				onInteractOutside={(event) => creating && event.preventDefault()}
 			>

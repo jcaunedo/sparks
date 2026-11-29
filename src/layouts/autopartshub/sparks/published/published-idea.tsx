@@ -9,7 +9,7 @@ import { AppHeader } from "@/components/navigation/app-header";
 import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/overlays/dialog";
 import { Typography } from "@/components/typography/typography";
-import { expandVariants, fadeVariants, overlayVariants, panelVariants, revealVariants, scrollIntoViewSmoothly, useExpandClip, useMotionPreference } from "@/lib/motion";
+import { expandVariants, overlayVariants, panelVariants, scrollIntoViewSmoothly, useExpandClip, useMotionPreference } from "@/lib/motion";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
@@ -92,9 +92,9 @@ type PublishedIdeaProps = {
 
 const views: ReviewerView["view"][] = ["Advance", "Advance with changes", "Don't advance yet"];
 
-/** The text field's look, as in the clarification card's edit (DESIGN.md → "Clarification card"). */
+/** The assessment's feedback field, as sparks.ds "Your assessment (dialog)": 12px/8px inside its border, 8px corners, sm, subtle placeholder. */
 const fieldClasses =
-	"w-full resize-none rounded-input border border-border bg-background px-[11px] py-[7px] text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
+	"w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-foreground-subtle focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 const initialsOf = (name: string) =>
 	name
@@ -198,7 +198,7 @@ function CommentRow({
 /**
  * The page a reviewer opens from Dana's invitation (prds/sparks-review.md, "What reviewers see and do"), laid out as Dana's
  * Review: the idea for review, as published, on the left, and its prototype on the right. "Share your assessment" in the header
- * opens their view in a popover (Advance, Advance with changes, Don't advance yet, and why); Dana's invitation is the email
+ * opens their assessment in a dialog (Advance, Advance with changes, Don't advance yet, and optional feedback); Dana's invitation is the email
  * that brought them here. Each part has
  * "Comment", which opens its comments and the box under its heading; the prototype takes pinned comments, with threads.
  * "Comments" in the header lists their comments (every comment once it's advanced), each opening where it is. They can't change the idea or the prototype.
@@ -277,7 +277,6 @@ function PublishedIdea({
 	// The dialog with their assessment, from the header's "Share your assessment" (or "Change your assessment" on its card).
 	const [reviewOpen, setReviewOpen] = React.useState(false);
 	const viewTitleId = React.useId();
-	const whyRef = React.useRef<HTMLTextAreaElement>(null);
 
 	// The comment on the idea whose thread is open, and the part marked for a moment (opened from Comments).
 	const [openIdeaPin, setOpenIdeaPinState] = React.useState<string>();
@@ -381,79 +380,99 @@ function PublishedIdea({
 									</Button>
 								)}
 							</DialogTrigger>
+							{/* sparks.ds "Your assessment (dialog)" (153:1957): 560px, 24px padding, 20px between the header and the form. */}
 							<DialogContent aria-labelledby={viewTitleId} className='flex flex-col gap-5 p-6 sm:max-w-[560px]'>
-								<DialogHeader className='gap-2 text-start'>
-									<DialogTitle id={viewTitleId} className='text-xl font-semibold text-foreground-prominent'>
+								{/* The title, then 4px under it what it's about: the ask, the idea and its path, then the version and the due
+								    date, 12px apart. */}
+								<DialogHeader className='gap-1 text-start'>
+									<DialogTitle id={viewTitleId} className='text-xl font-bold text-foreground-prominent'>
 										Your assessment
 									</DialogTitle>
-									<DialogDescription className='text-base text-foreground'>
-										Should it move forward? {firstName} asks for a decision once the teams have given theirs.
-									</DialogDescription>
-									<p className='text-sm text-muted-foreground'>
-										{invitation ? `By ${invitation.due} · ` : ""}Version {version}, published {published.label.toLowerCase()}. {firstName} keeps working on hers; you see
-										this version until she publishes an update.
-									</p>
+									<div className='flex flex-col gap-3'>
+										<DialogDescription className='text-base text-foreground'>
+											Review the proposed solution and decide whether it should move forward toward implementation.
+										</DialogDescription>
+										<dl className='text-base text-foreground'>
+											<div>
+												<dt className='inline font-semibold'>Idea: </dt>
+												<dd className='inline'>{ideaName}</dd>
+											</div>
+											<div>
+												<dt className='inline font-semibold'>Path: </dt>
+												<dd className='inline'>{prototype.label}</dd>
+											</div>
+										</dl>
+										<p className='text-xs text-muted-foreground'>
+											Version {version} · Published {published.label.toLowerCase()}
+											{invitation ? (
+												<>
+													<br />
+													Assessment due {invitation.due}
+												</>
+											) : null}
+										</p>
+									</div>
 								</DialogHeader>
 								{view && !editingView ? (
 								<div className='flex flex-col gap-2'>
 									<Badge variant='flat' tone={viewTone[view.view]} size='sm' className='w-fit'>
 										{view.view}
 									</Badge>
-									<p className='text-base text-foreground'>"{view.why}"</p>
+									{view.why ? <p className='text-base text-foreground'>"{view.why}"</p> : null}
 									<Button variant='link' className='h-auto w-fit p-0 text-sm font-medium' onClick={() => setEditingView(true)}>
 										Change your assessment
 									</Button>
 								</div>
 								) : (
 								<form
-									// 24px between the choices, the field and the buttons.
+									// 24px between the question, the feedback and the buttons.
 									className='flex flex-col gap-6'
 									onSubmit={(event) => {
 										event.preventDefault();
-										if (!choice || !why.trim()) return;
+										if (!choice) return;
 										onViewChange?.({ view: choice, why: why.trim(), version });
 										setEditingView(false);
 										setReviewOpen(false);
 									}}
 								>
-									{/* One option per row, each a radio button with its label. */}
-									<RadioGroup
-										aria-label='Your assessment'
-										value={choice ?? ""}
-										onValueChange={(next) => {
-											// The first choice brings in "Why", with the field ready to type in; moving between options afterwards (arrow
-											// keys) leaves focus on them.
-											if (!choice) requestAnimationFrame(() => whyRef.current?.focus());
-											setChoice(next as ReviewerView["view"]);
-										}}
-										className='gap-2.5'
-									>
-										{views.map((option) => (
-											<div key={option} className='flex items-center gap-2'>
-												<RadioGroupItem value={option} id={`${viewTitleId}-${option}`} />
-												<label htmlFor={`${viewTitleId}-${option}`} className='cursor-pointer text-base font-medium text-foreground'>
-													{option}
-												</label>
-											</div>
-										))}
-									</RadioGroup>
-									{/* Only once an option is chosen: why, in a sentence. */}
-									{choice ? (
-										<motion.div variants={prefersReducedMotion ? fadeVariants : revealVariants} initial={view ? false : "initial"} animate='animate'>
-											<textarea
-												ref={whyRef}
-												aria-label='Why'
-												placeholder='Why, in a sentence'
-												rows={2}
-												value={why}
-												onChange={(event) => setWhy(event.target.value)}
-												className={fieldClasses}
-											/>
-										</motion.div>
-									) : null}
+									{/* The question (base bold), 8px above its options: one per row, each a radio button with its label, 6px apart. */}
+									<div className='flex flex-col gap-2'>
+										<p id={`${viewTitleId}-question`} className='text-base font-bold text-foreground'>
+											Should it move forward?
+										</p>
+										<RadioGroup
+											aria-labelledby={`${viewTitleId}-question`}
+											value={choice ?? ""}
+											onValueChange={(next) => setChoice(next as ReviewerView["view"])}
+											className='gap-1.5'
+										>
+											{views.map((option) => (
+												<div key={option} className='flex items-center gap-2'>
+													<RadioGroupItem value={option} id={`${viewTitleId}-${option}`} />
+													<label htmlFor={`${viewTitleId}-${option}`} className='cursor-pointer text-base font-medium text-foreground'>
+														{option}
+													</label>
+												</div>
+											))}
+										</RadioGroup>
+									</div>
+									{/* Additional feedback, optional, from the start: the label (sm medium, "(optional)" regular) 8px above the field. */}
+									<div className='flex flex-col gap-2'>
+										<label htmlFor={`${viewTitleId}-feedback`} className='w-fit text-sm font-medium text-foreground'>
+											Additional feedback <span className='font-normal'>(optional)</span>
+										</label>
+										<textarea
+											id={`${viewTitleId}-feedback`}
+											placeholder='Share your reasoning or recommend changes.'
+											rows={2}
+											value={why}
+											onChange={(event) => setWhy(event.target.value)}
+											className={fieldClasses}
+										/>
+									</div>
 									{/* The dialog's actions, from the start: "Cancel" (outlined) and "Submit assessment" (Button `neutral`, dark, as Dana's
-									    "Publish"), which can't be selected until there's a choice and why. Cancel closes it; changing an assessment
-									    already sent, it goes back to what they'd sent. */}
+									    "Publish"), which can't be selected until there's a choice. Cancel closes it; changing an assessment already
+									    sent, it goes back to what they'd sent. */}
 									<div className='flex justify-end gap-2'>
 										<Button
 											type='button'
@@ -469,7 +488,7 @@ function PublishedIdea({
 										>
 											Cancel
 										</Button>
-										<Button type='submit' variant='neutral' disabled={!choice || !why.trim()}>
+										<Button type='submit' variant='neutral' disabled={!choice}>
 											Submit assessment
 										</Button>
 									</div>
@@ -534,9 +553,9 @@ function PublishedIdea({
 												<Badge variant='flat' tone={viewTone[view.view]} size='sm' className='w-fit'>
 													{view.view}
 												</Badge>
-												<p className='text-base text-foreground'>"{view.why}"</p>
+												{view.why ? <p className='text-base text-foreground'>"{view.why}"</p> : null}
 												<p className='text-sm text-muted-foreground'>
-													On version {view.version ?? version}. {firstName} asks for a decision once the teams have given theirs.
+													Assessment submitted for version {view.version ?? version}. Your assessment will inform the final decision.
 												</p>
 											</section>
 										</div>

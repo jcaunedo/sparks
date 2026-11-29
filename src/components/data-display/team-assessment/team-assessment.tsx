@@ -85,6 +85,11 @@ type TeamAssessmentProps = Omit<React.ComponentProps<"section">, "title"> &
 		/** When the latest reminder went out, muted, after "Send a reminder" (which stays: she can send another), e.g. "Reminder sent on Nov 27, 2026, 2:46 PM". */
 		reminded?: React.ReactNode;
 		/**
+		 * Show the progress (default `true`): "3 of 5 assessments received", the bar, the legend and the reminder. `false`
+		 * leaves the title, the summary and the footer, e.g. once a decision is made and the counts are in the full report.
+		 */
+		progress?: boolean;
+		/**
 		 * Everyone asked, each with their outcome and status: the legend's items and the bar's segments then open a popover
 		 * listing who's in each. Keep it in step with `invited`, `support` and `against`.
 		 */
@@ -171,6 +176,7 @@ function TeamAssessment({
 	onRemind,
 	remindLabel = "Send a reminder",
 	reminded,
+	progress = true,
 	people,
 	onPersonSelect,
 	personSelectLabel = (person) => `See ${person.name}'s assessment`,
@@ -240,6 +246,7 @@ function TeamAssessment({
 					{summary}
 				</p>
 			</div>
+			{progress ? (
 			<div className='flex flex-col gap-2'>
 				<div className='flex flex-wrap items-baseline gap-x-2 text-base text-foreground'>
 					<p aria-live='polite'>
@@ -248,8 +255,9 @@ function TeamAssessment({
 						</span>{" "}
 						assessments received
 					</p>
-					{/* How much of it is done, on the right (sparks.ds 135:2185): received of everyone invited, rounded. */}
-					{total > 0 ? <span className='ms-auto text-muted-foreground'>{Math.round((received / total) * 100)}% completed</span> : null}
+					{/* How much of it is done, on the right (sparks.ds 135:2185): received of everyone invited, rounded; sm (14px), muted,
+					    on the count's baseline. */}
+					{total > 0 ? <span className='ms-auto text-sm text-muted-foreground'>{Math.round((received / total) * 100)}% completed</span> : null}
 				</div>
 				{/* Everyone invited, as one bar: the segments touch, each its exact share; the legend says it in words. */}
 				<div
@@ -342,6 +350,7 @@ function TeamAssessment({
 					</div>
 				) : null}
 			</div>
+			) : null}
 			{/* Hidden while what's passed renders nothing (`empty:hidden`): no line and no space for nothing. */}
 			{footer ? <div className='mt-3 border-t border-border pt-6 empty:hidden'>{footer}</div> : null}
 		</section>

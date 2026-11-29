@@ -185,13 +185,21 @@ function PublishPopover({
 	return (
 		<>
 		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverTrigger asChild>{children}</PopoverTrigger>
-			{/* Figma: 520px, no padding of its own; the header, body and actions 8px apart. */}
+			{/* Hidden while the popover covers it, so its corners don't show past the popover's rounder ones; it keeps its
+			    place, and focus comes back to it on close. */}
+			<PopoverTrigger asChild className='data-[state=open]:opacity-0'>
+				{children}
+			</PopoverTrigger>
+			{/* Figma: 520px, no padding of its own; the header, body and actions 8px apart. It opens over its trigger, its top
+			    and right edges on the trigger's (moved up by the trigger's height), so the trigger's "Publish" doesn't show
+			    above the popover's own "Publish & invite" (DESIGN.md → "Publish opens over its button"). Below, not flipped. */}
 			<PopoverContent
 				align='end'
-				sideOffset={8}
+				side='bottom'
+				sideOffset={0}
+				avoidCollisions={false}
 				aria-labelledby={titleId}
-				className='flex max-h-[min(640px,var(--radix-popover-content-available-height))] w-[520px] flex-col gap-2 p-0'
+				className='flex max-h-[min(640px,calc(var(--radix-popover-content-available-height)+var(--radix-popover-trigger-height)))] w-[520px] -translate-y-(--radix-popover-trigger-height) flex-col gap-2 p-0'
 				// Opening it, focus goes to the popover itself (it's announced by its title), not to its first button.
 				onOpenAutoFocus={(event) => {
 					event.preventDefault();

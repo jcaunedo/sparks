@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check, ChevronDown, CircleCheck, CircleDashed, CircleX, GitBranchPlus, Play, Square, TriangleAlert, WandSparkles } from "lucide-react";
+import { Check, ChevronDown, CircleCheck, CircleDashed, CircleX, Play, Square, TriangleAlert, WandSparkles } from "lucide-react";
 import { motion } from "motion/react";
 
 import { ActivityFeed } from "@/components/chat/activity-feed";
@@ -60,15 +60,15 @@ type EvaluationFinding = {
 	id: string;
 	title: string;
 	where: string;
-	severity: "Blocks" | "Hurts" | "Minor";
+	severity: "Blocks" | "Negative impact" | "Minor";
 	method: string;
 	/** The suggested fix, when Sparks has one. */
 	fix?: string;
 	/** The prototype can make the fix: "Fix in the prototype" offers it. */
 	fixable?: boolean;
 	/**
-	 * The suggestion is another direction (the flag can't say whether a part fits; the fit check does): the suggestion
-	 * offers to try it as another path, or to open it once it's built.
+	 * The suggestion is another direction (the flag can't say whether a part fits; the fit check does): "Fix in the
+	 * prototype" too, where Sparks's plan is to build it as another path, beside this one (or open it once it's built).
 	 */
 	direction?: { id: string; name: string };
 	status: "open" | "fixed";
@@ -145,10 +145,10 @@ type ValidatePanelProps = {
 	 */
 	onFix?: (findingId: string) => void;
 	/**
-	 * A suggestion that's another direction (`EvaluationFinding.direction`): "Try "…"" builds it as another path, "Open "…""
-	 * opens it once built (as a direction card's "Generate prototype" / "Open prototype"). Without it, no button.
+	 * "Fix all", under the findings, while two or more open ones can be fixed in the prototype (and aren't fixed since the
+	 * run): Prototype opens with Sparks's plan for all of them, as one version. Without it (a run is going), no button.
 	 */
-	directionAction?: (directionId: string) => { built: boolean; onClick: () => void } | undefined;
+	onFixAll?: () => void;
 	/** Selecting a finding that has a place on the prototype: the prototype shows it there, with its marker. */
 	onSelectFinding?: (findingId: string) => void;
 	/** The finding selected (from the list or its marker): highlighted and brought into view. */
@@ -162,8 +162,7 @@ type ValidatePanelProps = {
 	className?: string;
 };
 
-const severityTone = { Blocks: "red", Hurts: "amber", Minor: "neutral" } as const;
-const readTone = { "Ready for review": "green", "Ready with changes": "amber", "Needs another look": "red" } as const;
+const severityTone = { Blocks: "red", "Negative impact": "amber", Minor: "neutral" } as const;
 const assumptionTone = { Supported: "green", "Not supported": "red", "Still unknown": "neutral" } as const;
 const statusTone = { Safe: "green", Watch: "amber", "At risk": "red" } as const;
 
@@ -183,7 +182,7 @@ function FindingNumber({ number, severity, fixed, placed }: { number: number; se
 						? "bg-background-defined text-muted-foreground"
 						: severity === "Blocks"
 							? "bg-destructive text-white"
-							: severity === "Hurts"
+							: severity === "Negative impact"
 								? "bg-warning text-white"
 								: "bg-background-defined text-foreground",
 			)}
@@ -195,42 +194,34 @@ function FindingNumber({ number, severity, fixed, placed }: { number: number; se
 
 /**
  * A finding's suggested fix, the same on the finding and on a scenario that ran into it: "Suggested fix: …" with "Fix in
- * the prototype" when the prototype can make it, "Suggestion: …" alone when it needs a decision first. Fixed since the
- * run (`fixed`): only the way back to its fix.
+ * the prototype" when Sparks can take it on there (a change to the prototype, or another direction built as another
+ * path: either way, its plan in Prototype's conversation, for her to decide), "Suggestion: …" alone when it needs a
+ * decision first. Fixed since the run (`fixed`): only the way back to its fix.
  */
 function FindingFix({
 	finding,
 	fixed = false,
 	onFix,
-	directionAction,
 	className,
 }: {
 	finding: EvaluationFinding;
 	fixed?: boolean;
 	onFix?: (findingId: string) => void;
-	directionAction?: ValidatePanelProps["directionAction"];
 	className?: string;
 }) {
 	if (!finding.fix || (fixed && !onFix)) return null;
-	const tryDirection = finding.direction && directionAction?.(finding.direction.id);
+	const canFix = finding.fixable || Boolean(finding.direction);
 	return (
 		<div className={cn("flex flex-col items-start gap-2", className)}>
 			{fixed ? null : (
 				<span className='text-base text-foreground'>
-					{finding.fixable ? "Suggested fix" : "Suggestion"}: {finding.fix}
+					{canFix ? "Suggested fix" : "Suggestion"}: {finding.fix}
 				</span>
 			)}
-			{finding.fixable ? (
-				onFix ? (
-					// Outlined: a finding's actions sit under the panel's dark buttons ("Run", "Add to Review"), not beside them.
-					<Button variant='outline' onClick={() => onFix(finding.id)}>
-						<WandSparkles aria-hidden data-icon='inline-start' /> {fixed ? "Change the fix in the prototype" : "Fix in the prototype"}
-					</Button>
-				) : null
-			) : finding.direction && tryDirection ? (
-				// Another direction: tried as another path beside this one, which stays as it is.
-				<Button variant='outline' onClick={tryDirection.onClick}>
-					<GitBranchPlus aria-hidden data-icon='inline-start' /> {tryDirection.built ? "Open" : "Try"} "{finding.direction.name}"
+			{canFix && onFix ? (
+				// Outlined: a finding's actions sit under the panel's dark buttons ("Run", "Add to Review"), not beside them.
+				<Button variant='outline' onClick={() => onFix(finding.id)}>
+					<WandSparkles aria-hidden data-icon='inline-start' /> {fixed ? "Change the fix in the prototype" : "Fix in the prototype"}
 				</Button>
 			) : null}
 		</div>
@@ -281,7 +272,6 @@ function ScenarioRow({
 	onWatch,
 	findings = [],
 	onFix,
-	directionAction,
 	onSelectFinding,
 }: {
 	scenario: EvaluationScenario;
@@ -290,7 +280,6 @@ function ScenarioRow({
 	findings?: ScenarioFinding[];
 	onFix?: (findingId: string) => void;
 	onSelectFinding?: (findingId: string) => void;
-	directionAction?: ValidatePanelProps["directionAction"];
 }) {
 	const [open, setOpen] = React.useState(false);
 	const id = React.useId();
@@ -342,7 +331,7 @@ function ScenarioRow({
 										· {finding.title}
 									</span>
 									{fixedLater ? <FixedSinceBadge version={fixedLater} /> : null}
-									<FindingFix finding={finding} fixed={Boolean(fixedLater)} onFix={onFix} directionAction={directionAction} />
+									<FindingFix finding={finding} fixed={Boolean(fixedLater)} onFix={onFix} />
 								</div>
 							))
 						: null}
@@ -401,7 +390,7 @@ function ValidatePanel({
 	currentVersion,
 	fixedSince = {},
 	onFix,
-	directionAction,
+	onFixAll,
 	onSelectFinding,
 	selectedFinding,
 	onWatch,
@@ -479,11 +468,10 @@ function ValidatePanel({
 	const checked = (index: number) => done > evaluation.scenarios.length + index;
 	const openFindings = evaluation.findings.filter((f) => f.status === "open" && !fixedSince[f.id]);
 
+	// Sparks's read, titled like the sections under it, not a badge: a badge reads as where the idea stands, which is
+	// the header's ("Draft"), and the read is about this run (prds/sparks-validate.md, "Sparks's read").
 	const read = (
-		<div className='flex flex-col gap-2'>
-			<Badge variant='flat' tone={readTone[evaluation.read]} size='sm' className='w-fit'>
-				{evaluation.read}
-			</Badge>
+		<Section title={evaluation.read}>
 			<p className='text-base text-foreground'>{evaluation.readText}</p>
 			{evaluation.sinceLast ? <p className='text-sm text-muted-foreground'>Since the last run: {evaluation.sinceLast}</p> : null}
 			{evaluation.read === "Needs another look" && onBackToChoice ? (
@@ -491,7 +479,7 @@ function ValidatePanel({
 					Go back to the choice
 				</Button>
 			) : null}
-		</div>
+		</Section>
 	);
 	const hypothesis = (
 		<Section title='The hypothesis'>
@@ -515,7 +503,8 @@ function ValidatePanel({
 							{measure.estimate}
 							{measure.reachesTarget !== undefined ? (measure.reachesTarget ? ", which reaches your target." : ", below your target.") : ""}
 						</span>
-						<span className='text-sm text-muted-foreground'>
+						{/* 6px under the estimate (2px gap + 4px), every row alike, so a badge on the line above doesn't crowd it. */}
+						<span className='pt-1 text-sm text-muted-foreground'>
 							{measure.confidence ? `${measure.confidence} confidence · ` : ""}
 							{measure.method}. {measure.why}
 						</span>
@@ -524,6 +513,8 @@ function ValidatePanel({
 			</ul>
 		</Section>
 	);
+	// Open findings the prototype can fix that aren't fixed since the run: "Fix all" takes them all.
+	const fixableFindings = evaluation.findings.filter((f) => f.status === "open" && f.fixable && f.fix && !fixedSince[f.id]).length;
 	const findings = (
 		<Section title={`Findings (${openFindings.length} open)`}>
 			{evaluation.findings.some((f) => f.at) ? (
@@ -580,11 +571,18 @@ function ValidatePanel({
 							) : (
 								<div className='flex items-start gap-3'>{content}</div>
 							)}
-							{finding.status === "open" ? <FindingFix finding={finding} fixed={Boolean(fixedLater)} onFix={onFix} directionAction={directionAction} className='ps-9' /> : null}
+							{finding.status === "open" ? <FindingFix finding={finding} fixed={Boolean(fixedLater)} onFix={onFix} className='ps-9' /> : null}
 						</li>
 					);
 				})}
 			</ul>
+			{/* "Fix all": every open finding the prototype can fix, in one plan and one version. Outlined, as each finding's
+			    "Fix in the prototype"; under the list, so it reads as the list's action. */}
+			{onFixAll && fixableFindings >= 2 ? (
+				<Button variant='outline' className='mt-2 w-fit' onClick={onFixAll}>
+					<WandSparkles aria-hidden data-icon='inline-start' /> Fix all
+				</Button>
+			) : null}
 		</Section>
 	);
 	const assumptions = (
@@ -656,7 +654,6 @@ function ValidatePanel({
 							return finding && finding.status === "open" ? [{ finding, number: findingNumber(evaluation, id), fixedLater: fixedSince[id] }] : [];
 						})}
 						onFix={onFix}
-						directionAction={directionAction}
 						onSelectFinding={onSelectFinding}
 					/>
 				))}

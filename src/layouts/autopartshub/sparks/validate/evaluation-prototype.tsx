@@ -684,7 +684,7 @@ function EvaluationPrototype({
 								onClick={() => onMarkerSelect?.(marker.id)}
 								className={cn(
 									"pointer-events-auto absolute grid size-[26px] place-items-center rounded-full border-2 border-background text-xs font-semibold text-white shadow-md outline-none focus-visible:ring-2 focus-visible:ring-ring",
-									marker.fixed ? "bg-success" : marker.severity === "Blocks" ? "bg-destructive" : marker.severity === "Hurts" ? "bg-warning" : "bg-foreground-defined",
+									marker.fixed ? "bg-success" : marker.severity === "Blocks" ? "bg-destructive" : marker.severity === "Negative impact" ? "bg-warning" : "bg-foreground-defined",
 								)}
 								style={{ left: box.x + box.w - 14 + offset * 30, top: box.y - 14 }}
 							>

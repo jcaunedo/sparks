@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check, LoaderCircle, Menu } from "lucide-react";
+import { Check, LoaderCircle, Menu, MessageCircle } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { ActivityFeed } from "@/components/chat/activity-feed";
@@ -262,17 +262,37 @@ const buildContextTitles = [
 	"What comes later",
 ] as const satisfies readonly ReviewPartTitle[];
 
-const viewTone = { Advance: "green", "Advance with changes": "amber", "Don't advance yet": "red" } as const;
+// A view's badge: both ways to advance are green (they count as support in the team assessment), "Don't advance yet" red.
+const viewTone = { Advance: "green", "Advance with changes": "green", "Don't advance yet": "red" } as const;
 const statusLabel = { invited: "Invited", opened: "Opened it", commented: "Commented" } as const;
 
 /**
  * Where a reviewer stands, the same wherever it shows (the reviewers' list, Comments, the team assessment's people): their
  * view as a flat badge in its tone, or how far they've got in muted text ("Invited", "Opened it", "Commented").
  */
-function ReviewerStatus({ reviewer, size = "sm" }: { reviewer: Reviewer; size?: "xs" | "sm" }) {
+/**
+ * When a reviewer got where they stand ("14 min ago"), muted, on the right of their name's row: in Review status's list,
+ * in Comments' list and at the top of their comments (the comments' time format, where comments show their time).
+ */
+function ReviewerTime({ reviewer, className }: { reviewer: Reviewer; className?: string }) {
+	const when = reviewer.at ? formatRelativeDate(reviewer.at) : undefined;
+	if (!when) return null;
+	return (
+		<time dateTime={reviewer.at} title={when.title} className={cn("ms-auto shrink-0 ps-2 text-xs text-muted-foreground", className)}>
+			{when.label}
+		</time>
+	);
+}
+
+/**
+ * Where a reviewer stands: their view's badge, or "Invited", "Opened it"… `withTime` (default): when they got there,
+ * after it ("Invited · 14 min ago"), for places without a name row to put it on (the team assessment's popovers); the
+ * lists put it on the name's row instead (`ReviewerTime`).
+ */
+function ReviewerStatus({ reviewer, size = "sm", withTime = true }: { reviewer: Reviewer; size?: "xs" | "sm"; withTime?: boolean }) {
 	const text = size === "sm" ? "text-sm" : "text-xs";
 	// When they got there, after it, muted: "Invited · 14 min ago", "Advance · Yesterday" (the comments' time format).
-	const when = reviewer.at ? formatRelativeDate(reviewer.at) : undefined;
+	const when = withTime && reviewer.at ? formatRelativeDate(reviewer.at) : undefined;
 	const time = when ? (
 		<span className={cn("text-muted-foreground", text)}>
 			· <time dateTime={reviewer.at} title={when.title}>{when.label}</time>
@@ -376,20 +396,15 @@ function PartInProgress({ title, ref }: { title: string; ref?: React.Ref<HTMLDiv
 }
 
 /**
- * What each reviewer has written, by id, for the line under them ("1 comment on the idea · 1 open on the prototype"):
- * by the person, not their team (a team has several reviewers). Nothing for someone who hasn't commented. The same line
- * in Comments and in Review status's "Assessments".
+ * What each reviewer has written, by id, for the line under them: the total of their comments, on the idea and on the
+ * prototype ("3 comments", "1 comment"), by the person, not their team (a team has several reviewers). Nothing for
+ * someone who hasn't commented. The same line in Comments and in Review status's "Each reviewer's assessment".
  */
 function reviewerCommentNotes(reviewers: Reviewer[], ideaComments: IdeaComment[] = [], prototypeComments: PrototypeComment[] = []) {
 	return Object.fromEntries(
 		reviewers.map((reviewer) => {
-			const onIdea = ideaComments.filter((comment) => comment.author.name === reviewer.name).length;
-			const onPrototype = prototypeComments.filter((comment) => comment.author.name === reviewer.name && !comment.resolved).length;
-			const lines = [
-				onIdea ? `${onIdea} ${onIdea === 1 ? "comment" : "comments"} on the idea` : "",
-				onPrototype ? `${onPrototype} open on the prototype` : "",
-			].filter(Boolean);
-			return [reviewer.id, lines.join(" · ")];
+			const total = [...ideaComments, ...prototypeComments].filter((comment) => comment.author.name === reviewer.name).length;
+			return [reviewer.id, total ? `${total} ${total === 1 ? "comment" : "comments"}` : ""];
 		}),
 	) as Record<string, string>;
 }
@@ -416,7 +431,7 @@ function ReviewerList({
 	reviewers: Reviewer[];
 	unread?: string[];
 	onOpen?: (id: string) => void;
-	/** A line under a reviewer, by id, e.g. "1 comment on the idea · 1 open on the prototype" (`reviewerCommentNotes`). */
+	/** A line under a reviewer, by id, e.g. "3 comments" (`reviewerCommentNotes`). */
 	notes?: Record<string, string>;
 	/** Their `notes` line becomes a link (for rows that don't open anything themselves): their comments, in Comments. */
 	onOpenComments?: (id: string) => void;
@@ -455,8 +470,12 @@ function ReviewerList({
 						</Avatar>
 						{/* The name, and their title and team right under it ("Catalog manager · Catalog"), exactly as in Share's lists
 						    (sm semibold, xs muted, no gap); their view of an earlier version after it, once they're looking again. */}
-						<span className='flex min-w-0 flex-col'>
-							<span className='truncate text-sm font-semibold text-foreground'>{reviewer.name}</span>
+						<span className='flex min-w-0 flex-1 flex-col'>
+							{/* The name, and when they got where they stand on its right. */}
+							<span className='flex min-w-0 items-baseline'>
+								<span className='truncate text-sm font-semibold text-foreground'>{reviewer.name}</span>
+								<ReviewerTime reviewer={reviewer} />
+							</span>
 							<span className='truncate text-xs text-muted-foreground'>
 								{reviewer.subtitle ?? reviewer.department}
 								{reviewer.earlier && reviewer.status !== "view" ? ` · ${reviewer.earlier.view} on version ${reviewer.earlier.version}` : ""}
@@ -465,27 +484,32 @@ function ReviewerList({
 					</span>
 					{/* Under them, aligned with the name (40px in: the photo and its 8px gap): where they stand (their view's badge, or
 					    "Invited"…), 6px below the title and 4px above why, as in the team assessment's popovers (prds/sparks-review.md,
-					    "Assessments"). */}
+					    "Each reviewer's assessment"). */}
 					<span className='flex min-w-0 flex-col gap-1 ps-10'>
 						<span className='flex pt-0.5'>
-							<ReviewerStatus reviewer={reviewer} size={size === "base" ? "sm" : "xs"} />
+							<ReviewerStatus reviewer={reviewer} size={size === "base" ? "sm" : "xs"} withTime={false} />
 						</span>
 						{reviewer.why ? <span className={cn("text-foreground", size === "base" ? "text-base" : "text-sm")}>"{reviewer.why}"</span> : null}
 						{notes[reviewer.id] ? (
 							// A row that opens their comment says so itself; otherwise the line is the link to them, in Comments.
+							// After the comments icon (the header's Comments), 8px under why (4px more than the lines above).
 							onOpenComments && !openable ? (
 								<button
 									type='button'
 									className={cn(
-										"w-fit rounded-sm text-start font-medium text-link underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
-										size === "base" ? "text-sm" : "text-xs",
+										"mt-1 inline-flex w-fit items-center gap-1.5 rounded-sm text-start font-medium text-link underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+										size === "base" ? "text-sm [&_svg]:size-4" : "text-xs [&_svg]:size-3.5",
 									)}
 									onClick={() => onOpenComments(reviewer.id)}
 								>
+									<MessageCircle aria-hidden className='shrink-0' />
 									{notes[reviewer.id]}
 								</button>
 							) : (
-								<span className='text-xs font-medium text-link'>{notes[reviewer.id]}</span>
+								<span className='mt-1 inline-flex w-fit items-center gap-1.5 text-xs font-medium text-link'>
+									<MessageCircle aria-hidden className='size-3.5 shrink-0' />
+									{notes[reviewer.id]}
+								</span>
 							)
 						) : null}
 					</span>
@@ -909,6 +933,7 @@ export {
 	reviewerCommentNotes,
 	ReviewerList,
 	ReviewerStatus,
+	ReviewerTime,
 	ReviewPanel,
 	reviewPartTitles,
 	reviewPartsOf,

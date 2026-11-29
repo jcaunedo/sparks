@@ -5,6 +5,9 @@ import type { ReviewFeedback } from "./review-status";
  * assessments. The people asked and their views are the reviewers (`sample-review-directions.ts`). Replace with API data.
  */
 
+/** How long publishing takes in the demo: the "Publishing…" spinner on the button, before it's "Published". */
+export const samplePublishMs = 2500;
+
 /** How long a reviewer takes to give their view after commenting, in the demo: slow enough to watch the card fill. */
 export const sampleAssessmentStepMs = 2500;
 

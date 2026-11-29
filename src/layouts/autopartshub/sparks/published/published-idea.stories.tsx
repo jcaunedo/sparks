@@ -8,7 +8,8 @@ import { directionPrototypes, screenAudience } from "../prototype/direction-prot
 import type { PrototypeComment } from "../prototype/prototype-comments";
 import { sampleFitCheck } from "../prototype/sample-fit-check";
 import { useDemoSharedComments } from "../shared/demo-shared-comments";
-import { sampleMentionable } from "../shared/sample-share";
+import { sampleReviewerMentionable } from "../shared/sample-share";
+import { sampleUser } from "../../sample-data/sample-user";
 import type { IdeaComment } from "../review/review-panel";
 import { PublishedIdea, type PublishedIdeaProps, type ReviewerView } from "./published-idea";
 import {
@@ -98,7 +99,8 @@ const meta = {
 			render: (audience, screen, part) => fitCheck.render({ data: sampleFitCheck, audience, changes: {}, openOn: screen, openPart: part }),
 		},
 		prototypeComments: samplePublishedPrototypeComments,
-		mentionable: sampleMentionable,
+		// Dana first: the reviewers can tag her, the idea's owner.
+		mentionable: sampleReviewerMentionable({ name: `${sampleUser.firstName} ${sampleUser.lastName}`, avatarSrc: sampleUser.avatarSrc }),
 		ideaComments: samplePublishedIdeaComments,
 	},
 } satisfies Meta<typeof PublishedIdeaPrototype>;

@@ -434,6 +434,14 @@ The scroller is the whole conversation area, edge to edge (~~`px-8`~~ `px-6`, th
 
 ---
 
+## Tooltips open on keyboard focus only (`src/components/overlays/tooltip/tooltip.tsx`)
+
+**Rule:** `TooltipTrigger` lets focus open a tooltip only when the trigger matches `:focus-visible` (keyboard focus); otherwise its `onFocus` calls `preventDefault()`, which makes Radix skip opening it. Under the pointer, the 1s delay still applies.
+
+**Why:** Radix opens a tooltip on any focus. When the app moves focus after a click (onto "Exit full screen" as full screen opens, back to a button as a panel closes), the tooltip showed unasked and stayed. A shadcn resync of `tooltip.tsx` drops the `onFocus` handler: check it's still there.
+
+---
+
 ## Icon buttons have a tooltip (`overlays/tooltip`, `autopartshub/header-icon-button.tsx`)
 
 **Rule:** every icon-only button names itself in a `Tooltip` below it (`<TooltipContent side='bottom' sideOffset={6}>`), on hover and keyboard focus, and keeps the same words as its `aria-label`. Never the `title` attribute. `HeaderIconButton` has it built in (`label`, or `tooltip` when the words differ), and it's the icon button for the headers and the prototype's toolbar ("Edit element", "Add comment", "Versions ({n})", "Try it full screen"); the side panels' buttons ("Jump to a section", "Close"), the device switcher (`Smartphone` "Phone", `Monitor` "Desktop") wrap theirs. A toggle in the toolbar ("Edit element", "Add comment") is `aria-pressed` and fills with `bg-primary` while on (`toggleClasses` in `prototype-panel.tsx`).
@@ -468,11 +476,11 @@ Exception: the pencil on Dana's answers in Sparks opens its tooltip above ("Chan
 
 ## Share's add button turns solid on hover (`overlays/share-popover/share-popover.tsx`: `RecommendedRow`)
 
-**Rule:** in "View recommended reviewers", while a row is hovered (`onPointerEnter`/`onPointerLeave` on the `li`) or its circle-plus has keyboard focus (`:focus-visible`), the 18px outline `CirclePlus` (`text-icon`) swaps for a solid one: `fill-link text-link [&_path]:stroke-background`, through `AnimatePresence` + `iconSwapVariants` (`iconSwapReducedVariants` under reduced motion). The ghost button has no hover fill of its own (`hover:bg-transparent`): the row's `hover:bg-accent` is the hover.
+**Rule:** in "View recommended reviewers", while a row is hovered (`onPointerEnter`/`onPointerLeave` on the `li`) or its circle-plus has keyboard focus (`:focus-visible`), the 18px outline `CirclePlus` (`text-icon`) swaps for a solid one in the dark neutral, as Button `neutral` ("Publish"): `fill-neutral text-neutral [&_path]:stroke-neutral-foreground`, through `AnimatePresence` + `iconSwapVariants` (`iconSwapReducedVariants` under reduced motion). The ghost button has no hover fill of its own (`hover:bg-transparent`): the row's `hover:bg-accent` is the hover.
 
-**Why:** the solid icon says the row adds something; a CSS color change alone (the first version) wasn't Motion's icon swap (MOTION.md). Not in Figma.
+**Why:** the solid icon says the row adds something; neutral, not the link blue (the first version), so it doesn't compete with the blue text links around it ("View recommended reviewers", "Add all", a team's "4 people"). A CSS color change alone (the first version) wasn't Motion's icon swap (MOTION.md). Not in Figma.
 
-**How to apply:** check: hover a recommended row, the icon turns solid blue with a white plus, cross-fading; Tab to the button, the same. Keep the swap in `RecommendedRow`, not as `group-hover` classes.
+**How to apply:** check: hover a recommended row, the icon turns solid dark gray (`--neutral`, gray-700) with a white plus, cross-fading; Tab to the button, the same. Keep the swap in `RecommendedRow`, not as `group-hover` classes.
 
 ---
 
@@ -519,7 +527,7 @@ Exception: the pencil on Dana's answers in Sparks opens its tooltip above ("Chan
 **Rule:** a dialog whose header and footer stay while its middle scrolls puts the height limit on **its own wrapper inside** `DialogContent`, not on `DialogContent`: a flex column with a max height, the header and footer `shrink-0`, the middle `min-h-0 flex-1 overflow-y-auto`. `DialogContent` gets `gap-0 p-0` and the width.
 
 ```tsx
-<DialogContent className='gap-0 p-0 sm:max-w-[880px]'>
+<DialogContent className='gap-0 p-0 sm:max-w-[700px]'>
 	<div className='flex max-h-[calc(100dvh-2rem)] flex-col sm:max-h-[calc(100dvh-4rem)]'>
 		<DialogHeader className='shrink-0 border-b …' />
 		<div className='scrollbar-subtle min-h-0 flex-1 overflow-y-auto …'>…</div>
@@ -561,6 +569,16 @@ Exception: the pencil on Dana's answers in Sparks opens its tooltip above ("Chan
 **Why:** at 400px the role Select ran over the end of the placeholder. Not in Figma yet.
 
 **How to apply:** a longer role label or placeholder needs the popover measured again; don't shrink it back to `w-[400px]` or Popover's default `w-72`.
+
+---
+
+## Header popovers share one title style (`overlays/publish-popover`, `overlays/share-popover`, `layouts/autopartshub/notifications-popover.tsx`)
+
+**Rule:** the title of every popover opened from the header (Publish, Share, Notifications) is `Typography` `as='h2'` `size='lg'` `weight='bold'`, `text-foreground-prominent`: sparks.ds "Publish your idea (popover)" (129:2258), "lg/lg -bold". Share's description stays `text-sm font-medium` (Publish's is `text-base`): it's a three-sentence line, and at base it crowded the popover.
+
+**Why:** Share and Notifications aren't in sparks.ds yet and had `semibold`; side by side in the header, the popovers read as different families.
+
+**How to apply:** a new header popover takes the same title. Don't set `semibold` back on Share's or Notifications' title, or match Share's description to Publish's, when they're synced from Figma, unless sparks.ds changes Publish's too.
 
 ---
 
@@ -874,6 +892,36 @@ The same reset is on each comment pin (`Pin`, `sparks/prototype/prototype-commen
 
 ---
 
+## Review's next step: the main action is Solid Neutral (`sparks/review/review-next.tsx`: `ReviewNextOnCard`, `ReviewNextStep`)
+
+**Rule:** on the team assessment card, the next step's first action is `Button variant='neutral'` (dark, as the header's "Publish") and a second one is outlined (`variant={index === 0 ? "neutral" : "outline"}`); "View in Jira" stays outlined (it opens Jira). In Review status's next step, the single way on is neutral too: "Submit for approval", "Evaluate it", "Go back to the choice". `NextButton` (outlined) stays for secondary actions: "Not now", Cancel/Save in an edit, "Make the change".
+
+**Why:** the card's "Submit for approval" was already dark, while "Evaluate it" after an iterate decision was outlined: the same place read as two kinds of step.
+
+**How to apply:** a new next step on the card goes through `content.actions`, so its first action is dark on its own; don't swap that map back to `NextButton`. Check `--review-published`: submit, remind, and the decision's "Evaluate it" (or "Share it with your team") is dark.
+
+---
+
+## The recommendation's message grows with its text (`sparks/review/review-next.tsx`: `RecommendationDialog`, `fit`, `windowSpace`)
+
+**Rule:** in "Your recommendation", the "Message" field is as tall as its text (`rows={3}` is the least), set in JS by `fit` on every change, as the dialog opens and on window resize. It stops growing once the dialog would leave less than `windowSpace` (360px) of the window free above and below it together (180px each side, the dialog centered); then it scrolls (`overflow-y-auto`). The room is the window's height less `windowSpace` less the rest of the dialog, measured (`dialog.offsetHeight - field.offsetHeight`), never under 3 lines.
+
+**Why:** a fixed `rows` left empty lines under a short draft and scrolled a long one in a small box; a CSS `max-h` guessing the rest of the dialog drifted as the note wrapped. `Dialog` has no max height of its own, so the field is what keeps it inside the window.
+
+**How to apply:** don't put a `rows` above 3, a fixed `h-`/`max-h-` or `field-sizing` on it. Check at 1100px and 900px tall: Sparks's draft shows whole with no empty lines; typing 25 more lines stops the dialog 180px from the top and bottom, and the field scrolls; deleting back to one line shrinks it to 3.
+
+---
+
+## Comments list matches the reviewers' (`sparks/workspace/comments-panel.tsx`: `row`, "All comments")
+
+**Rule:** in the Comments panel, the comments under "Each reviewer's assessment" have a line between them (`divide-y divide-border` on the `ul`, `py-1.5 first:pt-0 last:pb-0` on each `li`), as the reviewers do (`ReviewerList`); the line between the two lists is 16px from the last reviewer's text and from the first comment's: the section takes back 16px of the body's `gap-6` (`-mt-4`) and adds `pt-1.5` over the row's own `py-2.5`.
+
+**Why:** the comments had no line between them, and 32px above the line and 34px under it, against 16px around every line between reviewers; one panel read as two spacing systems.
+
+**How to apply:** if a row's padding changes (`IdeaCommentRow`/`PrototypeCommentRow` `py-2.5`, `ReviewerList`'s `py-2`) or the panel's `bodyClassName` gap does, redo the sums so every line in the panel has 16px on each side.
+
+---
+
 ## Changing an answer (`sparks/workspace/workspace.tsx`: `ChangingAnswer`, `onAnswerChange`)
 
 **Rule:** with `onAnswerChange`, each of Dana's messages in Plan's conversation that answers a confirmed question card (the reply before it has a `suggestion` with `confirmed`, and the message isn't "Not quite") gets a pencil inside its bubble: `UserMessage` `flex items-end gap-2`, the text in a `min-w-0` span, then a `size-5` button (`-me-1 mb-0.5`, a 16px `Pencil`, `text-icon-muted`, `hover:text-icon`, `data-change-answer`, `aria-label` "Change answer: {question}") in a Tooltip above it (`side='top'`), "Change answer". Selecting it hides that bubble (`message.id === changing?.answerId` returns null) and gives that reply `changing`: `ChangingAnswer` shows "Changing your answer" (sm muted) and "Keep my answer" (Button `link`, brand color, `h-auto p-0 text-sm font-normal`) on one row, then the `ClarificationCard` with Sparks's first answer (`suggestion.suggested ?? text`), its `quickReplies`, and `selectedReply` (the reply she picked, a check via `QuickReplies` `selected`). While changing, `showQuickReplies` is false on the latest reply, so one set of replies (and Enter) is active.
@@ -955,7 +1003,7 @@ The same reset is on each comment pin (`Pin`, `sparks/prototype/prototype-commen
 - **Column names** (Figma "Frame 10121829"): "Idea", "Share with", "Created", "Evaluation", "Status", `text-sm text-muted-foreground`, `px-4 py-[11px]` (42px), `rounded-t-lg`, on `bg-[color-mix(in_srgb,var(--background-subtle)_60%,var(--background))]`. Figma's raw `#f9fafa` is exactly that mix, which follows dark mode. `aria-hidden`: each row is one link, and its cells start with their column name in `sr-only` text.
 - **Columns:** one grid for the names and every row, each on it (`col-span-full grid grid-cols-subgrid`): `grid-cols-[408px_repeat(3,minmax(0,1fr))_max-content] gap-x-6`. The idea cell has `pe-8` inside its column: its name and summary are cut 32px before the column ends, 56px clear of "Share with" with the gap, without moving the columns. The first track is 408px because in a subgrid the row's 16px padding sits inside the first column: 16 + 392 + the 24px gap puts "Share with" at 680px at 1728, where Figma's starts (its 400px idea block plus a 16px gap). Then three equal columns (sharing, created, validation), then the status as wide as the list's widest label, left-aligned, with `pe-8` inside it when the "…" column follows: the longest status ("Waiting for a decision · Nov 18") ends 40px before the "…" button (32 + the 24px gap, less the 16px the button reaches back into it; about 50px to its dots), not 8px.
 - **Rows:** 96px, `px-4 py-5`, a 1px `border-border` between rows and above the first. The idea cell is the preview and the name with the summary, 16px apart. The preview is `h-14 aspect-[4/3] rounded-[4.667px]` (Figma 74.3 × 56). Without a preview image, the tile is a Sparks logo color at 10% on the background, cycling tangerine, amethyst, clover, citrine: `bg-[color-mix(in_srgb,var(--tangerine)_10%,var(--background))]`; in "Shared with you", the logo's other two, cerulean then sapphire, so a shared idea reads apart from hers. The "Your ideas" icon (pencil-sparkles, 24px) sits in the middle, in the tile's color at its 400 step (`text-(--tangerine-400)`). Name `lg semibold`, summary `sm` (foreground, not muted: Figma binds foreground).
-- **Status badge:** `flat` at `xs` (24px, 14px text). Tones: Plan `purple`, Prototype `sky`, Evaluate `yellow`, Review `blue`, waiting `amber` (the flamingo palette, Figma's orange-red), advanced `green`, stopped `neutral`.
+- **Status badge:** `flat` at `xs` (24px, 14px text). Tones: Plan `purple`, Prototype `sky`, Evaluate `yellow`, Review `blue`, waiting `blue` (not Figma's orange-red: it matches Review's info alert "Sent to {owner} for approval" under it; a resync from Figma must not bring `amber` back, check `ideaStatusBadge.waiting` in `sparks/shared/idea-status.tsx`), advanced `green`, stopped `neutral`.
 
 **Why:** Figma's tile and header colors are raw hex values that are exact mixes of existing tokens; `color-mix` reproduces them without new tokens and follows the theme. Figma splits the row's second half into four equal columns, about 178px each at 1728. A long status ("Waiting for a decision · Nov 18" is about 215px) runs over the column before it in equal columns, so the status column is `max-content` and the other three share what's left (about 168px each); the columns still line up from row to row. Don't go back to equal `flex-1` columns per row, and don't set the first track to Figma's 400px, which puts every column 8px off.
 
@@ -1083,15 +1131,31 @@ So the lg frame at exactly 1024px gets the "lg and below" layout, and the next l
 
 ---
 
-## Toasts: Figtree, no next-themes, top center in Sparks (`src/components/feedback/sonner/sonner.tsx`, `sparks/workspace/workspace.tsx`)
+## Toasts: Figtree, no next-themes, bottom center above the message box in Sparks (`src/components/feedback/sonner/sonner.tsx`, `sparks/workspace/workspace.tsx`)
 
-**Rule:** `Toaster` passes `font-sans` (and the title, description and action classes, with `!`) through `toastOptions.classNames`, and picks its theme from `.dark` on `<html>`. In the Sparks workspace it sits top center, over the header, as on shadcn's page: `<Toaster position='top-center' />` (Sonner's default 24px from the top).
+**Rule:** `Toaster` passes `font-sans` (and the title, description and action classes, with `!`) through `toastOptions.classNames`, and picks its theme from `.dark` on `<html>`. In the Sparks workspace it sits ~~top center, over the header, as on shadcn's page: `<Toaster position='top-center' />` (Sonner's default 24px from the top)~~ bottom center, 12px above the message box: `<Toaster position='bottom-center' offset={{ bottom: toastBottom }} />`, where `toastBottom` is measured from `[data-slot='prompt-composer']` (`ResizeObserver` + window resize), so the toast follows the box as it grows; with the box hidden (height 0) it's `undefined`, Sonner's 24px.
 
-**Why:** Sonner injects its own CSS, with a system font and its own sizes, that wins over plain utilities; without the `!` classes the toast drops out of Figtree and the type scale. shadcn's source reads the theme from next-themes, which this repo doesn't use. At the bottom right, the toast covered the message box's Send button at 1440px. Top center was chosen to match shadcn's; it covers the step pills for the few seconds it shows.
+**Why:** Sonner injects its own CSS, with a system font and its own sizes, that wins over plain utilities; without the `!` classes the toast drops out of Figtree and the type scale. shadcn's source reads the theme from next-themes, which this repo doesn't use. At the bottom right, the toast covered the message box's Send button at 1440px; at Sonner's plain bottom center (24px), it covers the box's text and controls. Measured, not a fixed offset: the box grows with her text (up to 240px) and with attachments. ~~Top center was chosen to match shadcn's; it covers the step pills for the few seconds it shows.~~
 
-**Rule (motion):** at the top, the toast in front slides in from above the window and back up out of it, with no fade (MOTION.md → Toasts). `Toaster` sets `--toast-out` (`calc(-100% - var(--offset-top) - 24px)`: its height, the offset and room for its shadow), `--toast-enter` and `--toast-exit` on the toaster from `enterTransition`, `exitTransition` and `motionDistance.medium`, and `toastMotionClasses` apply them, with `!`, on Sonner's states: `data-[mounted=false]` and `data-[removed=true][data-swipe-out=false]` move it to `translateY(var(--toast-out))` at full opacity; the transitions are `motion-safe:`.
+**Rule (motion):** the toast in front slides in from the edge of the window it sits by and back out of it, with no fade (MOTION.md → Toasts). `Toaster` sets `--toast-out-top` (`calc(-100% - var(--offset-top) - 24px)`) and `--toast-out-bottom` (`calc(100% + var(--offset-bottom) + 40px)`, more room: the shadow falls below): its height, the offset and room for its shadow; and `--toast-enter` and `--toast-exit`, from `enterTransition`, `exitTransition`, `motionDistance.medium` and `.large`. `toastMotionClasses` apply them, with `!`, on Sonner's states: `data-[mounted=false]` and `data-[removed=true][data-swipe-out=false]` move it to `translateY(var(--toast-out-top|bottom))` (by `data-y-position`) at full opacity; the transitions are `motion-safe:`.
 
-**Why:** Sonner's own exit moves the toast only its height while fading, over 400ms, and removes it 200ms after it starts (`TIME_BEFORE_UNMOUNT`), so it showed as half a fade over the header. The exit stays under those 200ms (`exitTransition`, 160ms). Without `motion-safe:`, the `!` transitions would override Sonner's reduced-motion rule. A shadcn resync of `sonner.tsx` drops all of this: check `toastMotion` and `toastMotionClasses` are still there, and that the toast in the Sonner story at `top-center` starts above the window.
+**Why:** Sonner's own exit moves the toast only its height while fading, over 400ms, and removes it 200ms after it starts (`TIME_BEFORE_UNMOUNT`), so it showed as half a fade over the header. The exit stays under those 200ms (`exitTransition`, 160ms). Without `motion-safe:`, the `!` transitions would override Sonner's reduced-motion rule. A shadcn resync of `sonner.tsx` drops all of this: check `toastMotion` and `toastMotionClasses` are still there, and that the toast in the Sonner story starts out of view at `top-center` and at `bottom-center`.
+
+**Rule (× and gaps):** every toast has an × to close it (`closeButton`, on by default), last in the row after the action, drawn as InlineAlert's dismiss: a 24px ghost icon button (`rounded-button-xs`, 12px `X`, `text-icon-subtle`, the `accent` fill on hover), named "Dismiss" (`closeButtonAriaLabel`) with a tooltip below it. `closeButtonClasses` (`static! order-last! transform-none!` …) take it out of Sonner's absolute circle on the corner and put it in the row; the tooltip's trigger is a span filling the button, passed as `icons.close`. The icon, the text, the action and the × are 8px apart: `gap-2!` on the toast and `icon: "m-0!"` (Sonner adds its own 4px after the icon and -3px before it).
+
+**Why:** a toast with an action ("View") stays a while, and there was no way to put it away; Sonner's own × is a circle hanging off the toast's corner, unlike every other × in UCL. The icon sat 16px from the text, more than in InlineAlert. A shadcn resync of `sonner.tsx` drops this: check `closeButtonClasses`, `icons.close`, `gap-2!` and `icon: "m-0!"` are still there, and that the Sonner story's toast shows the × after "View", 8px apart.
+
+## Popovers animate with Motion, not `animate-in` classes (`src/components/overlays/popover/popover.tsx`)
+
+**Rule:** `PopoverContent` slides 8px from its trigger (down below it; `custom` is its `side`, `bottom` by default) and grows in from 98% at the trigger's side as it fades in, and goes back the same way as it closes, with Motion (`popoverVariants`): `Popover` tracks whether it's open (controlled or not) and passes it down in `PopoverOpenContext`; the content is `AnimatePresence` > `Portal forceMount` > `Content forceMount asChild` > `motion.div`, so the motion is on the panel itself (its border and shadow scale with it).
+
+**Why:** shadcn's source animates with `animate-in`, `fade-in-0`, `zoom-in-95` and `slide-in-from-*`, which come from tw-animate-css; this repo doesn't load it, so every popover just appeared and vanished. A shadcn resync of `popover.tsx` brings those classes back and drops the Motion wrapper: check `PopoverOpenContext` and `popoverVariants` are still there.
+
+## Publish opens over its button (`src/components/overlays/publish-popover/publish-popover.tsx`)
+
+**Rule:** `PublishPopover` opens over its trigger: `side='bottom'`, `sideOffset={0}`, `avoidCollisions={false}` and `-translate-y-(--radix-popover-trigger-height)` on the content, so its top and right edges are the trigger's (`align='end'`); its max height adds the trigger's height back. The trigger is `data-[state=open]:opacity-0` while it's open (it keeps its place and gets focus back on close). `translate` is its own property, so it adds to Motion's `scale` (on `transform`).
+
+**Why:** below the button, the header showed "Publish" above the popover's own "Publish & invite": two Publish buttons. Over it, only the popover's shows; the trigger is hidden because its 12px corners showed past the popover's 16px ones. Not flipped above (no room under the header anyway).
 
 ## Dialogs animate with Motion, not `animate-in` classes (`src/components/overlays/dialog/dialog.tsx`)
 

@@ -139,15 +139,24 @@ import {
 	sampleVersionNames,
 } from "../prototype/sample-prototype";
 import {
+	sampleDirectionOpenedReply,
 	sampleFixAgainReply,
+	sampleFixDirectionPlanReply,
+	sampleFixDirectionStage,
 	sampleFixFollowUps,
 	sampleFixMadeReply,
 	sampleFixMessage,
 	sampleFixNext,
 	sampleFixPlanReply,
 	sampleFixStage,
+	sampleTryDirection,
 	sampleMakeTheChange,
 	sampleFixAll,
+	sampleFixAllMadeReply,
+	sampleFixAllMessage,
+	sampleFixAllPlanId,
+	sampleFixAllPlanReply,
+	sampleMakeTheseChanges,
 } from "../prototype/sample-fix";
 import { assetName } from "../../library/library-assets";
 import type { LibraryPick } from "./library-dialog";
@@ -166,13 +175,14 @@ import {
 } from "../validate/sample-validate";
 import { ReviewPanel, reviewerCommentNotes, reviewPartsOf, type IdeaComment, type Reviewer, type ReviewNext, type ReviewStatus } from "../review/review-panel";
 import { countAssessments, ReviewStatusPanel, ReviewTeamAssessment } from "../review/review-status";
-import { ReviewNextOnCard } from "../review/review-next";
+import { RecommendationDialog, ReviewNextOnCard } from "../review/review-next";
+import { samplePersonPhoto } from "../../sample-data/sample-people";
 import { DevelopmentHandoffDialog } from "../review/development-handoff";
 import { handoffToJiraStory, type HandoffDraft, type HandoffSubmission } from "../review/handoff";
 import { JiraError } from "../review/jira";
 import { createSampleJiraClient, sampleJiraAssignees, sampleJiraProjects } from "../review/sample-jira";
 import { sampleHandoffDraft } from "../review/sample-handoff";
-import { sampleAssessmentStepMs, sampleReviewFeedback } from "../review/sample-review-status";
+import { sampleAssessmentStepMs, samplePublishMs, sampleReviewFeedback } from "../review/sample-review-status";
 import {
 	sampleConceptForReview,
 	sampleBuildFlag,
@@ -189,7 +199,6 @@ import {
 	sampleReviewersFor,
 	sampleReviewerFor,
 	sampleReviewerViews,
-	sampleRemindedCount,
 	sampleRemindedView,
 	sampleReviewerPin,
 	sampleReviewerIdeaComment,
@@ -203,10 +212,10 @@ import {
 	sampleNotEvaluatedNote,
 	sampleReviewStartedReply,
 	sampleInvitationEmail,
-	sampleReviewSummary,
 sampleDepartmentsInWords,
+	sampleReviewerAt,
 } from "../review/sample-review";
-import { sampleDirectory, sampleMentionable, samplePeopleIn, sampleShareDepartment, sampleShareLink, sampleShareMemberFor, sampleShareOwner } from "../shared/sample-share";
+import { sampleDirectory, sampleMentionable, sampleOwnerDetail, samplePeopleIn, sampleShareDepartment, sampleShareLink, sampleShareMemberFor, sampleShareOwner } from "../shared/sample-share";
 import type { ShareMember } from "@/components/overlays/share-popover";
 import { cn } from "@/lib/utils";
 import { sampleConceptName, sampleInitialPrompt, sampleMessages } from "./sample-concept";
@@ -775,7 +784,10 @@ function WorkspacePrototype(props: PrototypeProps) {
 	const startFix = (id: string, shown?: string): SparksMessage[] => {
 		const finding = findingToFix(id);
 		const fix = sampleFixes[id];
-		if (!finding || !fix) return [];
+		// A fix that's another direction: Sparks's plan is to build it as another path (or open it, once built).
+		const other = lastRun?.evaluation.findings.find((f) => f.id === id)?.direction;
+		const picked = other && sampleDirections.find((d) => d.id === other.id);
+		if (!finding || (!fix && !picked)) return [];
 		const { at } = finding;
 		setOpenAt(at && { path: chosenId, key: Date.now(), ...at, label: at.part && sampleFitCheck.parts.find((p) => p.id === at.part)?.name });
 		setPointing(false);
@@ -785,6 +797,11 @@ function WorkspacePrototype(props: PrototypeProps) {
 		selectFinding(id);
 		setStep("prototype");
 		const fixedIn = fixedSince[id];
+		if (!fix && picked)
+			return [
+				{ id: `u${++nextId}`, from: "user", text: shown ?? sampleFixMessage(finding, false) },
+				withNewId(sampleFixDirectionPlanReply(finding, picked, pathLabel(chosenId), paths.includes(picked.id))),
+			];
 		return [
 			{ id: `u${++nextId}`, from: "user", text: shown ?? sampleFixMessage(finding, Boolean(fixedIn)) },
 			withNewId(
@@ -792,6 +809,41 @@ function WorkspacePrototype(props: PrototypeProps) {
 					? sampleFixAgainReply(finding, fix.summary, fixedIn, changes, nextToFix(id))
 					: sampleFixPlanReply(finding, changes, versions.length + 1),
 			),
+		];
+	};
+	// A path built to fix a finding on another one ("Fix in the prototype" on a finding whose fix is another direction):
+	// once it's built, "Fix finding {n} next" offers the next finding the prototype can fix on the path it came from.
+	const [fixAfterBuild, setFixAfterBuild] = React.useState<{ built: string; path: string; findingId: string; number: number }>();
+	// "Fix finding {n} next" from there: back to that path first, then its plan, once it's the one shown.
+	const [pendingFix, setPendingFix] = React.useState<{ path: string; findingId: string; shown: string }>();
+	React.useEffect(() => {
+		if (!pendingFix || chosenId !== pendingFix.path) return;
+		// Sparks says it's back on that path, so the switch at the top of the prototype isn't a surprise.
+		const back = `Back on "${pathLabel(pendingFix.path)}". `;
+		const started = startFix(pendingFix.findingId, pendingFix.shown).map((m) =>
+			m.from === "sparks" ? { ...m, parts: m.parts.map((p, i) => (i === 0 && p.kind === "text" ? { ...p, text: back + p.text } : p)) } : m,
+		);
+		setPendingFix(undefined);
+		setMessages((current) => [...current, ...started]);
+	}, [pendingFix, chosenId]);
+	// "Fix all" (prds/sparks-validate.md, "Fixing and running again"): every open finding the prototype can fix, not fixed
+	// since the run; the open ones it can't fix are named as left out.
+	const findingsToFixAll = () =>
+		(lastRun?.evaluation.findings ?? []).filter((f) => f.status === "open" && f.fixable && sampleFixes[f.id] && !fixedSince[f.id]).flatMap((f) => findingToFix(f.id) ?? []);
+	const startFixAll = (): SparksMessage[] => {
+		const findings = findingsToFixAll();
+		if (!findings.length) return [];
+		const leftOut = (lastRun?.evaluation.findings ?? [])
+			.filter((f) => f.status === "open" && !f.fixable)
+			.map((f) => findingNumber(lastRun!.evaluation, f.id));
+		// The fixes are on different pages: the prototype stays where it is.
+		setPointing(false);
+		setPointedAt(undefined);
+		setWatching(undefined);
+		setStep("prototype");
+		return [
+			{ id: `u${++nextId}`, from: "user", text: sampleFixAllMessage(findings) },
+			withNewId(sampleFixAllPlanReply(findings, leftOut, versions.length + 1)),
 		];
 	};
 	// Evaluate's agents and the strip of screens they work (prds/sparks-validate.md, "The agents"): each scenario and
@@ -853,6 +905,9 @@ function WorkspacePrototype(props: PrototypeProps) {
 		recommendation?: string;
 		/** Her recommendation went to the decision owner. */
 		submitted?: boolean;
+		/** When it was submitted, and the latest reminder to the decision owner (ISO). */
+		submittedAt?: string;
+		decisionRemindedAt?: string;
 		/** The decision, once made: kept for the Review's line in the plan. */
 		decision?: ReviewDecisionRecord;
 		/** While Sparks puts the idea together: how many of its steps are done. */
@@ -898,7 +953,8 @@ function WorkspacePrototype(props: PrototypeProps) {
 					[planChoiceId]: props.startAdvanced
 						? (() => {
 								// Advanced (`ReviewAdvanced`): published two days ago, every suggested reviewer's view in, her recommendation
-								// sent and the decision owner's decision made today. Not shared yet; no story in Jira yet.
+								// sent and the decision owner's decision made today. Advanced, so Sparks has shared it with her product team and
+								// the reviewers' teams (Share has them); no story in Jira yet.
 								const data = dataFor(planChoiceId);
 								const changes = data.versions[data.versions.length - 1].changes;
 								const evaluation = lastFinishedRun(initialRuns)?.evaluation;
@@ -907,7 +963,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 								const decision = sampleDecision(evaluation, planChoiceId);
 								const date = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 								const version = data.versions.length;
-								const reviewers = sampleReviewersFor(planChoiceId).map((r): Reviewer => ({ ...r, status: "view", at: publishedAt, ...views[r.id], version }));
+								const reviewers = sampleReviewersFor(planChoiceId).map((r, i): Reviewer => ({ ...r, status: "view", at: sampleReviewerAt(i), ...views[r.id], version }));
 								const counted = countAssessments(reviewers, version);
 								return {
 									status:
@@ -923,6 +979,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 									recommendation: sampleRecommendation(evaluation, planChoiceId, { support: counted.support, total: counted.invited }),
 									submitted: true,
 									decision: { ...decision, owner: sampleDecisionOwner.name, date },
+									shared: decision.kind === "advance",
 									published: version,
 									publishedAt,
 								};
@@ -931,7 +988,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 						? {
 								// Published (version 1) just now, to the suggested teams; nobody has assessed it yet.
 								status: { kind: "in-review" },
-								reviewers: sampleReviewersFor(planChoiceId).map((r) => ({ ...r, at: new Date().toISOString() })),
+								reviewers: sampleReviewersFor(planChoiceId).map((r, i) => ({ ...r, at: sampleReviewerAt(i) })),
 								ticks: 0,
 								skipped: initialRuns.length === 0,
 								evaluatedRun: lastFinishedRun(initialRuns)?.startedAt,
@@ -1048,9 +1105,23 @@ function WorkspacePrototype(props: PrototypeProps) {
 				{ ...withNewId(sampleReviewStartedReply), step: "prototype" },
 			]);
 	};
-	const [shareMembers, setShareMembers] = React.useState<ShareMember[]>(() => [sampleShareOwner(props.user.firstName, props.user.avatarSrc)]);
+	// Published from the start (`startPublished`): the people it went to are in Share already, so the team assessment
+	// keeps them (Share's sync below leaves only who's in Share).
+	const [shareMembers, setShareMembers] = React.useState<ShareMember[]>(() => [
+		sampleShareOwner(props.user.firstName, props.user.avatarSrc),
+		...(props.startPublished ? sampleReviewersFor(reviewId).map((reviewer) => sampleShareMemberFor(reviewer.name, "commenter")) : []),
+		// Advanced from the start (`startAdvanced`): shared with her product team and the reviewers' teams, as on advancing.
+		...(props.startAdvanced
+			? [sampleProductTeam, ...sampleReviewersFor(reviewId).map((reviewer) => reviewer.department)]
+					.map(sampleShareDepartment)
+					.filter((member, i, all) => all.findIndex((m) => m.id === member.id) === i)
+			: []),
+	]);
 	const addMembers = (added: ShareMember[]) =>
 		setShareMembers((current) => [...current, ...added.filter((member) => !current.some((m) => m.id === member.id))]);
+	// Advanced: her product team, then the reviewers' departments, join "Who has access" (as "Share" adds them), without edit rights.
+	const shareWithTeams = () =>
+		addMembers([sampleProductTeam, ...sampleReviewersFor(reviewId).map((reviewer) => reviewer.department)].map(sampleShareDepartment));
 	// Who reviews it: the people Sparks suggests for this idea (by its direction), first, then their teams, added with
 	// "Share" (prds/sparks-review.md, "Who to invite"). Who she's added is who the invitation goes to; a team reviews once
 	// it, or its person, is in.
@@ -1064,11 +1135,12 @@ function WorkspacePrototype(props: PrototypeProps) {
 		.filter((team) => team.kind === "department")
 		.map((team) => ({ member: team, detail: team.detail }));
 	const suggestedReviewers = [...suggestedPeople, ...suggestedTeams];
-	// The reviewers: everyone she added as "Can comment", each person, and the people in each team she added, without
-	// those she unchecked; each person once. "Can view" people see it but aren't asked to assess it. They're who the
+	// The reviewers: everyone she added as "Can comment" or "Can edit" (a collaborator reviews too), each person, and the
+	// people in each team she added, without those she unchecked; each person once. "Can view" people see it but aren't
+	// asked to assess it. They're who the
 	// invitation goes to, the count in "Publish your idea", and who the team assessment counts, fixed when she publishes
 	// (someone added later joins with the next update) (prds/sparks-review.md, "Team assessment and Review status").
-	const addedReviewers = shareMembers.filter((m) => m.role === "commenter");
+	const addedReviewers = shareMembers.filter((m) => m.role === "commenter" || m.role === "editor");
 	const reviewersInShare = (() => {
 		const byName = new Map<string, Reviewer>();
 		const add = (name: string, subtitle: string | undefined, avatarSrc: string | undefined, department: string) => {
@@ -1093,13 +1165,30 @@ function WorkspacePrototype(props: PrototypeProps) {
 				...(current ?? { status: { kind: "ready" }, reviewers: [], ticks: 0, skipped: !lastFinished(dataFor(id).runs), openQuestions: [] }),
 				status: { kind: "in-review" },
 				// Invited as it's published: their status's time.
-				reviewers: reviewersInShare.map((r) => ({ ...r, at: publishedAt })),
+				// Invited as it's published; for the demo, the first "Just now", each one after it earlier (`sampleReviewerAt`).
+				reviewers: reviewersInShare.map((r, i) => ({ ...r, at: sampleReviewerAt(i) })),
 				published: dataFor(id).versions.length,
 				publishedAt,
 				remindedAt: undefined,
 				reminded: undefined,
 			}));
 	};
+	// Out for review: someone she adds in Share as a reviewer is invited at once, to the version already published, and
+	// joins the team assessment; someone she removes leaves it (prds/sparks-review.md, "Team assessment and Review status").
+	// The header stays "Published": only a change to the idea makes it "Publish update".
+	const inReview = Object.values(reviews).some((r) => r.published !== undefined && r.status.kind === "in-review");
+	const reviewerNames = reviewersInShare.map((r) => r.name).join("|");
+	React.useEffect(() => {
+		for (const id of sharedPaths)
+			setReviewFor(id, (current) => {
+				if (!current || current.published === undefined || current.status.kind !== "in-review") return current;
+				const kept = current.reviewers.filter((r) => reviewersInShare.some((invitee) => invitee.name === r.name));
+				const added = reviewersInShare.filter((invitee) => !current.reviewers.some((r) => r.name === invitee.name)).map((r, j) => ({ ...r, at: sampleReviewerAt(kept.length + j) }));
+				return added.length || kept.length !== current.reviewers.length ? { ...current, reviewers: [...kept, ...added] } : current;
+			});
+		// Only when who's in Share changes.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [reviewerNames]);
 	// Published, for the path on screen: its version and when, under the prototype's title in every step.
 	const publishedInfo =
 		review?.published !== undefined && review.publishedAt && reviewId === chosenId ? { version: review.published, at: review.publishedAt } : undefined;
@@ -1117,12 +1206,11 @@ function WorkspacePrototype(props: PrototypeProps) {
 						publishedAt: new Date().toISOString(),
 						remindedAt: undefined,
 						reminded: undefined,
-						reviewers: reviewersInShare.map((invitee) => {
+						reviewers: reviewersInShare.map((invitee, i) => {
 							const r = current.reviewers.find((existing) => existing.name === invitee.name);
-							const now = new Date().toISOString();
-							if (!r) return { ...invitee, at: now };
+							if (!r) return { ...invitee, at: sampleReviewerAt(i) };
 							return r.status === "view" && r.view && r.version !== undefined
-								? { ...r, status: "opened", at: now, view: undefined, why: undefined, version: undefined, earlier: { version: r.version, view: r.view } }
+								? { ...r, status: "opened", at: sampleReviewerAt(i), view: undefined, why: undefined, version: undefined, earlier: { version: r.version, view: r.view } }
 								: r;
 						}),
 					}
@@ -1133,8 +1221,16 @@ function WorkspacePrototype(props: PrototypeProps) {
 		const latest = reviewData.versions.length;
 		if (!review) return undefined;
 		if (review.buildStep !== undefined) return { label: "Publish", disabled: true, hint: "Putting your idea together…" };
-		if (review.published === undefined) return { label: "Publish", onClick: publishIt };
-		if (latest > review.published) return { label: "Publish update", onClick: () => publishUpdate(latest) };
+		// In the demo, publishing takes a moment (the button's spinner), then it's out.
+		const afterAMoment = (run: () => void) => () =>
+			new Promise<void>((resolve) =>
+				window.setTimeout(() => {
+					run();
+					resolve();
+				}, samplePublishMs),
+			);
+		if (review.published === undefined) return { label: "Publish", onClick: afterAMoment(publishIt) };
+		if (latest > review.published) return { label: "Publish update", onClick: afterAMoment(() => publishUpdate(latest)) };
 		// The teams have the latest: "Published" shows what went out, when and to whom.
 		return {
 			label: "Published",
@@ -1177,7 +1273,6 @@ function WorkspacePrototype(props: PrototypeProps) {
 	// "5 of 5" (prds/sparks-review.md, "The assessment data"). Its counts are the ones every sentence about them quotes.
 	const assessed = review?.published !== undefined ? countAssessments(review.reviewers, review.published) : undefined;
 	const reviewsIn = Boolean(assessed && assessed.invited > 0 && assessed.pending === 0);
-	const assessedViews = review?.reviewers.filter((r) => r.status === "view" && r.version === review.published) ?? [];
 	const assessedSupport = { support: assessed?.support ?? 0, total: assessed?.invited ?? 0 };
 	// The development handoff (prds/sparks-development-handoff.md): the dialog, and the demo's Jira, which sends nothing
 	// (`sample-jira.ts`; a real `JiraClient` replaces it).
@@ -1243,6 +1338,11 @@ function WorkspacePrototype(props: PrototypeProps) {
 				setSubmission({ status: "failed", error: error instanceof JiraError ? error.message : "Something went wrong on the way to Jira." }),
 			);
 	};
+	// "Your recommendation", in its dialog, from "Submit for approval": without Sparks's changes (`skip`) or after them
+	// (`ask`). Nothing changes until she submits it.
+	const [recommendationFor, setRecommendationFor] = React.useState<"skip" | "ask">();
+	// Who decides, as the dialog's "Send to" shows them.
+	const decisionOwner = { ...sampleDecisionOwner, avatarSrc: samplePersonPhoto(sampleDecisionOwner.name) };
 	const reviewNext = ((): ReviewNext | undefined => {
 		if (!review || review.buildStep !== undefined) return undefined;
 		const latest = reviewData.versions.length;
@@ -1285,7 +1385,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 													addressed: `${props.user.firstName} changed the acceptance criterion: "${flag.suggestion}"`,
 													replies: [
 														...(c.replies ?? []),
-														{ id: `reply-${Date.now()}`, text: how, createdAt: new Date().toISOString(), author: { name: `${props.user.firstName} Morales`, avatarSrc: props.user.avatarSrc } },
+														{ id: `reply-${Date.now()}`, text: how, createdAt: new Date().toISOString(), author: { name: `${props.user.firstName} Morales`, role: sampleOwnerDetail, avatarSrc: props.user.avatarSrc } },
 													],
 												}
 											: c,
@@ -1305,50 +1405,53 @@ function WorkspacePrototype(props: PrototypeProps) {
 							}
 						: undefined,
 				shared: Boolean(review.shared),
-				// The same sharing as "Share": her product team, then the reviewers' departments, join "Who has access".
-				onShare: () => {
-					addMembers([sampleProductTeam, ...sampleReviewersFor(reviewId).map((reviewer) => reviewer.department)].map(sampleShareDepartment));
-					update({ shared: true });
-				},
 				onEvaluate: evaluateIt,
 				onBackToChoice: () => {
 					const reply = backToChoice(`${sampleDecisionOwner.name}'s reason is first in Decisions, so whatever you pick next starts from it.`);
 					setMessages((current) => [...current, { id: `u${++nextId}`, from: "user", text: sampleBackToChoice }, withNewId(reply)]);
 				},
 			};
-		if (review.status.kind === "waiting") return { kind: "waiting", owner: sampleDecisionOwner.name };
-		if (review.recommendation !== undefined) {
-			const open = concept();
+		if (review.status.kind === "waiting")
 			return {
-				kind: "recommendation",
-				text: review.recommendation,
-				edited: Boolean(review.recommendationEdited),
-				owner,
-				open: open.knownIssues.length + open.gaps.length,
-				onChange: (text) => update({ recommendation: text, recommendationEdited: true }),
-				onSubmit: () => update({ status: { kind: "waiting", owner: sampleDecisionOwner.name }, submitted: true }),
+				kind: "waiting",
+				owner: sampleDecisionOwner.name,
+				submittedAt: review.submittedAt,
+				remindedAt: review.decisionRemindedAt,
+				// In the demo, the first reminder is what brings the decision, a moment later.
+				onRemind: () => update({ decisionRemindedAt: new Date().toISOString() }),
 			};
-		}
 		if (reviewsIn && !review.changes)
 			return {
 				kind: "reviews",
-				...sampleReviewSummary(reviewChanges, reviewId, assessedViews),
-				proposals: sampleReviewProposals(reviewChanges, reviewId),
-				onMake: () => {
+				proposals: sampleReviewProposals(reviewChanges, reviewId, { nextVersion: latest + 1, published: review.published ?? latest, owner }),
+				// Only the changes she left checked; Sparks says what it did, and what it left as it was.
+				onMake: (ids) => {
 					const proposed = sampleReviewChanges(reviewChanges, reviewId);
-					const moved = proposed.prototype;
+					const moved = ids.includes("prototype") ? proposed.prototype : undefined;
 					const version = moved ? saveVersion(moved.version, moved.changes) : undefined;
-					const what = [...(moved ? [`${moved.done} (version ${version})`] : []), 'the question is under "Open questions"', "the effort is engineering's"];
+					const what = [
+						...(moved ? [`${moved.done} (version ${version})`] : []),
+						...(ids.includes("question") ? ['the question is under "Open questions"'] : []),
+						...(ids.includes("effort") ? ["the effort is engineering's"] : []),
+					];
+					const kept = [
+						...(proposed.prototype && !moved ? ["the prototype"] : []),
+						...(!ids.includes("question") ? ["the open questions"] : []),
+						...(!ids.includes("effort") ? ["the effort"] : []),
+					];
+					const sentenceCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+					const listed = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
 					update({
-						engineeringEffort: true,
-						openQuestions: [...review.openQuestions, proposed.question],
+						engineeringEffort: ids.includes("effort") || review.engineeringEffort,
+						openQuestions: ids.includes("question") ? [...review.openQuestions, proposed.question] : review.openQuestions,
 						changes: {
 							made: true,
-							done: `Done: ${what.slice(0, -1).join(", ")} and ${what[what.length - 1]}.${moved ? " Evaluate needs a check now, since the prototype changed." : ""}`,
+							done: `Done: ${listed(what)}.${kept.length ? ` ${sentenceCase(listed(kept))} ${kept.length === 1 ? "is" : "are"} as ${kept.length === 1 ? "it was" : "they were"}.` : ""}${moved ? " Evaluate needs a check now, since the prototype changed." : ""}`,
 						},
 					});
 				},
-				onSkip: () => update({ changes: { made: false } }),
+				// "Submit for approval" without the changes: her recommendation, on the idea as it stands (`RecommendationDialog`).
+				onSkip: () => setRecommendationFor("skip"),
 			};
 		if (reviewsIn)
 			return {
@@ -1356,9 +1459,9 @@ function WorkspacePrototype(props: PrototypeProps) {
 				done: review.changes?.done,
 				stale: review.published !== undefined && latest > review.published ? { seen: review.published, now: latest } : undefined,
 				owner,
-				onDraft: () => update({ recommendation: sampleRecommendation(reviewEvaluation, reviewId, assessedSupport) }),
+				onDraft: () => setRecommendationFor("ask"),
 			};
-		if (review.published !== undefined) return { kind: "in-review", version: review.published, stale: latest > review.published ? latest : undefined };
+		if (review.published !== undefined) return { kind: "in-review", version: review.published, owner };
 		return {
 			kind: "publish",
 			version: latest,
@@ -1425,7 +1528,8 @@ function WorkspacePrototype(props: PrototypeProps) {
 				const reviewers = review.reviewers.map((r, i): Reviewer => {
 					if (i !== index) return r;
 					// Commenting, they write the point they'll make in their view; then the view, with why, of this version.
-					const at = new Date().toISOString();
+					// When, for the demo: by their place in the list, the first "Just now" (`sampleReviewerAt`).
+					const at = sampleReviewerAt(i);
 					if (status === "commented") return { ...r, status, at, comment: views(r.id).why };
 					return status === "view" ? { ...r, status, at, ...views(r.id), version: review.published } : { ...r, status, at };
 				});
@@ -1458,6 +1562,8 @@ function WorkspacePrototype(props: PrototypeProps) {
 				setPrototypeComments((current) =>
 					current.some((c) => c.id === pin.id) ? current : [...current, { ...pin, createdAt, path: { id: reviewId, label: pathLabel(reviewId) } }],
 				);
+			// New to her, as a pin from the reviewers' page is: unread until she opens it ("Only unread" keeps it).
+			if (pin) setNewComments((current) => (current.includes(pin.id) ? current : [...current, pin.id]));
 			setCommentQueue(rest);
 		}, wait);
 		return () => window.clearTimeout(timer);
@@ -1470,7 +1576,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 	// Back from Review status: the prototype's device fades in rather than popping in (`PrototypePanel` `revealKey`).
 	const [prototypeRevealKey, setPrototypeRevealKey] = React.useState<number>();
 	const assessmentTrigger = React.useRef<HTMLButtonElement>(null);
-	// Where Review status opens: at a person selected in the card's popovers ("Assessments"), or at the next step, from the
+	// Where Review status opens: at a person selected in the card's popovers ("Each reviewer's assessment"), or at the next step, from the
 	// card's next step; at the top from "View full report".
 	const [statusFocus, setStatusFocus] = React.useState<{ target: { reviewer: string } | "next-step"; key: number }>();
 	// A reviewer's comments line in Review status: Comments opens at their comments.
@@ -1487,18 +1593,28 @@ function WorkspacePrototype(props: PrototypeProps) {
 		// Back on the card's "View full report", once the card is back.
 		requestAnimationFrame(() => assessmentTrigger.current?.focus());
 	};
-	// Reminding: the date moves, and in the demo about half of those still pending who weren't answering start to
-	// (`sampleRemindedCount`): they open it, comment and give their view, so the card fills.
-	const remind = () =>
-		setReview((current) => {
-			if (!current) return current;
-			const waiting = current.reviewers.filter((r) => r.status !== "view" && !answersInDemo(r)).map((r) => r.id);
-			const brought = waiting.slice(0, sampleRemindedCount(waiting.length));
-			return { ...current, remindedAt: new Date().toISOString(), reminded: [...(current.reminded ?? []), ...brought] };
-		});
-	// Waiting for a decision: the decision owner decides.
+	// Reminding: the date moves, and in the demo the next person still pending, in the list's order, gives their view at
+	// once (with the comments they'd have made on the way), so each click moves the team assessment one assessment on.
+	const remind = () => {
+		if (!review || review.published === undefined) return;
+		const index = review.reviewers.findIndex((r) => r.status !== "view");
+		if (index === -1) return;
+		const person = review.reviewers[index];
+		const view = sampleReviewerViews(reviewChanges, reviewId)[person.id] ?? sampleRemindedView(person, reviewChanges, reviewId);
+		const at = sampleReviewerAt(index);
+		const reviewers = review.reviewers.map((r, i): Reviewer => (i === index ? { ...r, status: "view", at, comment: r.comment ?? view.why, ...view, version: review.published } : r));
+		setReview({ ...review, reviewers, remindedAt: new Date().toISOString(), reminded: [...(review.reminded ?? []), person.id] });
+		// Not commented yet: their pin and their comment on the idea land too, as when they answer on their own.
+		if (person.status === "invited" || person.status === "opened") {
+			const pin = sampleReviewerPin(person.id, reviewId);
+			const said = sampleReviewerIdeaComment(person.id, reviewId);
+			if (pin || said) setCommentQueue((queue) => [...queue, { pin, said }]);
+		}
+	};
+	// Waiting for a decision: in the demo, the decision owner decides only after her first reminder ("Send a reminder" in
+	// the card's alert), a moment later, so the waiting state stays on screen until she uses it.
 	React.useEffect(() => {
-		if (review?.status.kind !== "waiting") return;
+		if (review?.status.kind !== "waiting" || !review.decisionRemindedAt) return;
 		const timer = window.setTimeout(() => {
 			const decision = sampleDecision(reviewEvaluation, reviewId);
 			const date = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -1511,12 +1627,17 @@ function WorkspacePrototype(props: PrototypeProps) {
 									? { kind: "advanced", owner: sampleDecisionOwner.name, date, reason: decision.reason }
 									: { kind: "ready" },
 							decision: { ...decision, owner: sampleDecisionOwner.name, date },
+							// Advanced: Sparks shares it at once with her product team and the reviewers' teams, and tells them.
+							...(decision.kind === "advance" ? { shared: true } : {}),
 						}
 					: current,
 			);
+			if (decision.kind === "advance") shareWithTeams();
 		}, sampleDecisionMs);
 		return () => window.clearTimeout(timer);
-	}, [review?.status.kind, reviewEvaluation, reviewId]);
+		// The first reminder starts it; later ones (the time moves) don't restart it.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [review?.status.kind, Boolean(review?.decisionRemindedAt), reviewEvaluation, reviewId]);
 	// Comments: each reviewer's feedback she's opened, at the status it was (a comment, then their view, each new once).
 	const [readFeedback, setReadFeedback] = React.useState<Record<string, Reviewer["status"]>>({});
 	const unreadFeedback =
@@ -1549,7 +1670,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 	// own comments; the Comments panel lists them all, with their path. "@" tags people and teams at AutoParts Co.
 	const prototypeScreens = built.screens.map((name, view) => ({ name, audience: screenAudience(built, view).id }));
 	const prototypeCommenting = {
-		commentAuthor: { name: `${props.user.firstName} Morales`, avatarSrc: props.user.avatarSrc },
+		commentAuthor: { name: `${props.user.firstName} Morales`, role: sampleOwnerDetail, avatarSrc: props.user.avatarSrc },
 		mentionable: sampleMentionable,
 		comments: prototypeComments.filter((c) => (c.path?.id ?? chosenId) === chosenId),
 		onCommentsChange: (shown: PrototypeComment[]) =>
@@ -1619,6 +1740,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 					sampleDirections.find((d) => d.id === buildId) ?? sampleDirectionFitCheck,
 					(directionPrototypes[buildId] ?? directionPrototypes["fit-check"]).contents,
 					paths.length > 1,
+					fixAfterBuild?.built === buildId ? { number: fixAfterBuild.number, path: pathLabel(fixAfterBuild.path) } : undefined,
 				);
 				return withMore(updated, latest, ready);
 			});
@@ -1642,21 +1764,38 @@ function WorkspacePrototype(props: PrototypeProps) {
 	};
 	// The folder bounces when the conversation adds something, not the panel ("Add files", a link, "Undo").
 	const [libraryAddedKey, setLibraryAddedKey] = React.useState(0);
-	// What the conversation just added, for the toast that confirms it.
+	// What the conversation just added, for the toast that confirms it, and what she sent that was there already.
 	const [libraryJustAdded, setLibraryJustAdded] = React.useState<LibraryItem[]>([]);
+	const [libraryAlready, setLibraryAlready] = React.useState<LibraryItem[]>([]);
 	const fromPanel = React.useRef(false);
 	const libraryIds = library.map((item) => item.id).join("\n");
 	const knownIds = React.useRef(libraryIds);
+	// Each message of hers that carries files, picks from My library or links lands in Library, even when they're there
+	// already: the folder bounces for it too, so sending always shows where it went.
+	const userCount = messages.filter((m) => m.from === "user").length;
+	const seenUserCount = React.useRef(userCount);
 	React.useEffect(() => {
 		const known = knownIds.current.split("\n");
-		const fresh = library.filter((item) => !known.includes(item.id));
+		const fresh = fromPanel.current ? [] : library.filter((item) => !known.includes(item.id));
 		knownIds.current = libraryIds;
-		if (fresh.length && !fromPanel.current) {
-			setLibraryJustAdded(fresh);
-			setLibraryAddedKey((key) => key + 1);
-		}
 		fromPanel.current = false;
-	}, [libraryIds]);
+		const newMessage = userCount > seenUserCount.current;
+		seenUserCount.current = userCount;
+		const last = newMessage ? [...messages].reverse().find((m) => m.from === "user") : undefined;
+		const sent =
+			last?.from === "user"
+				? [
+						...(last.attachments ?? []).map((name) => libraryItem("file", name)),
+						...(last.fromLibrary ?? []).map((item) => libraryItem(item.kind, item.label, { title: item.title })),
+						...linksIn(last.text).map((url) => libraryItem("link", url)),
+					]
+				: [];
+		const already = sent.filter((item) => known.includes(item.id) && library.some((other) => other.id === item.id));
+		if (!fresh.length && !already.length) return;
+		setLibraryJustAdded(fresh);
+		setLibraryAlready(already);
+		setLibraryAddedKey((key) => key + 1);
+	}, [libraryIds, userCount]);
 	// The Problem summary lists what she added, as it stands.
 	const added = addedFrom(library);
 	const addedKey = added.join("\n");
@@ -1708,6 +1847,8 @@ function WorkspacePrototype(props: PrototypeProps) {
 			attachments,
 			fromLibrary,
 		};
+		// What she sent that's in the idea's library already: Sparks says so instead of adding it again.
+		const alreadyNames = sentNames.filter((name) => library.some((item) => (item.title ?? item.label) === name));
 		const given = libraryFrom([userMessage]).map((item) => item.id);
 		if (given.length) setLibraryRemoved((current) => current.filter((id) => !given.includes(id)));
 		// Only files (or things from My library), when Sparks didn't ask for any: kept with the idea, and the question that's waiting stays open, under
@@ -1716,7 +1857,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 			const waiting = last?.from === "sparks" && (last.quickReplies || /not-quite|unclear/.test(last.id)) ? last : undefined;
 			const card = waiting?.parts.find((p) => p.kind === "suggestion" && !p.suggestion.confirmed);
 			const started = messages.some((m) => m.from === "sparks" && m.id.startsWith("problem-statement"));
-			const thanks = sampleFilesAddedReply(sentNames, !started ? "start" : card ? "card" : waiting ? "waiting" : "none");
+			const thanks = sampleFilesAddedReply(sentNames, !started ? "start" : card ? "card" : waiting ? "waiting" : "none", alreadyNames);
 			// It takes the question's place: its id (what her answer is read by), its card and its answers.
 			const base = waiting?.id.replace(/-\d+$/, "") ?? thanks.id;
 			const reply = withNewId({
@@ -1769,13 +1910,48 @@ function WorkspacePrototype(props: PrototypeProps) {
 				fixing && !fixing.made && (text === sampleMakeTheChange || fixAll || (text.trim() && yesPattern.test(text)) || followUp),
 			);
 			const nextNumber = fixing && nextToFix(fixing.findingId);
+			// A finding whose fix is another direction: going with the plan builds it as another path (or opens it, once built).
+			const directionFinding = sampleFixDirectionStage(askId);
+			const otherDirection = directionFinding && lastRun?.evaluation.findings.find((f) => f.id === directionFinding)?.direction;
+			const picked = otherDirection && sampleDirections.find((d) => d.id === otherDirection.id);
+			if (!pointedAt && picked && answeringAsk && (text === sampleTryDirection(picked.name, paths.includes(picked.id)) || (text.trim() && yesPattern.test(text)))) {
+				if (paths.includes(picked.id)) {
+					setActivePath(picked.id);
+					setMessages([...next, withNewId(sampleDirectionOpenedReply(picked.name, pathLabel(chosenId)))]);
+				} else {
+					// Built, it offers the next finding to fix here, on this path.
+					const number = nextToFix(directionFinding);
+					const findingId = number ? lastRun!.evaluation.findings[number - 1].id : undefined;
+					setFixAfterBuild(number && findingId ? { built: picked.id, path: chosenId, findingId, number } : undefined);
+					setMessages([...next, withNewId(samplePrototypeBuildingReply(picked.id, screensOf(picked.id), 0, isNewApp(messages)))]);
+					startPath(picked.id);
+				}
+				props.onSend?.(text);
+				return;
+			}
+			// "Fix finding {n} next" once that path is built: back to the path the finding is on, and its plan.
+			if (!pointedAt && fixAfterBuild?.built === chosenId && lastAsk?.quickReplies?.includes(text) && text === sampleFixNext(fixAfterBuild.number)) {
+				setActivePath(fixAfterBuild.path);
+				setPendingFix({ path: fixAfterBuild.path, findingId: fixAfterBuild.findingId, shown: text });
+				setFixAfterBuild(undefined);
+				props.onSend?.(text);
+				return;
+			}
 			if (!pointedAt && nextNumber && text === sampleFixNext(nextNumber)) {
 				setMessages([...messages, ...startFix(lastRun!.evaluation.findings[nextNumber - 1].id, text)]);
 				props.onSend?.(text);
 				return;
 			}
+			// "Fix all": going with its plan makes every fix in it, as one version.
+			const fixAllPlan = askId.startsWith(sampleFixAllPlanId);
+			const allToFix = fixAllPlan && !pointedAt && (text === sampleMakeTheseChanges || (text.trim() && yesPattern.test(text))) ? findingsToFixAll() : [];
 			let reply: SparksReply;
-			if (!pointedAt && fixing && fixedFinding && (goesWithPlan || followUp)) {
+			if (allToFix.length) {
+				const fixes = allToFix.map((f) => sampleFixes[f.id]);
+				const changed = fixes.reduce((c, fix) => ({ ...c, ...fix.changes }), changes);
+				const version = saveVersion(fixes.map((fix) => fix.version).join("; "), changed);
+				reply = sampleFixAllMadeReply(allToFix, fixes.map((fix) => fix.summary), version);
+			} else if (!pointedAt && fixing && fixedFinding && (goesWithPlan || followUp)) {
 				const fix = sampleFixes[fixing.findingId];
 				const base = goesWithPlan ? { ...changes, ...fix.changes } : changes;
 				const changed = followUps.reduce((c, f) => f.apply(c), base);
@@ -1851,7 +2027,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 												? sampleShareReply
 												: sampleChangeUnknownReplyFor(chosenId);
 				// Not something Sparks can do here: the plan (or the follow-ups) still waits for her.
-				if (intent.kind === "unknown" && fixing) reply = { ...reply, id: askId.replace(/-\d+$/, ""), quickReplies: lastAsk?.quickReplies };
+				if (intent.kind === "unknown" && (fixing || fixAllPlan || directionFinding)) reply = { ...reply, id: askId.replace(/-\d+$/, ""), quickReplies: lastAsk?.quickReplies };
 			}
 			next = [...next, withNewId(withTeamsNote(reply))];
 		} else if (!messages.some((m) => m.from === "sparks" && m.id.startsWith("problem-statement"))) {
@@ -1997,9 +2173,9 @@ function WorkspacePrototype(props: PrototypeProps) {
 								: onEvidence
 									? // She added something: Sparks asks once if there's anything else; after that (more, or "That's all"), on to who.
 										lastAsk?.id.startsWith("problem-evidence-more")
-										? sampleProblemWhoReplyAfter(sentNames, sampleProblemAddedWords(text), !(sentNames.length || sampleProblemAddedWords(text)))
+										? sampleProblemWhoReplyAfter(sentNames, sampleProblemAddedWords(text), !(sentNames.length || sampleProblemAddedWords(text)), alreadyNames)
 										: sentNames.length || sampleProblemAddedWords(text)
-											? sampleProblemEvidenceMoreReply(sentNames, sampleProblemAddedWords(text))
+											? sampleProblemEvidenceMoreReply(sentNames, sampleProblemAddedWords(text), alreadyNames)
 											: sampleProblemWhoReplyAfter([])
 							: stepsAsked < problemSteps.length
 								? problemSteps[stepsAsked]
@@ -2227,11 +2403,25 @@ function WorkspacePrototype(props: PrototypeProps) {
 			onStepSelect={setStep}
 			share={{
 				members: shareMembers,
+				// Out for review: the reviewers she adds now are invited at once.
+				published: inReview,
 				onInvite: (who, role) => addMembers([sampleShareMemberFor(who, role)]),
 				// Typing in the field lists the people and departments that match.
 				directory: sampleDirectory,
 				onRoleChange: (id, role) => setShareMembers((current) => current.map((m) => (m.id === id ? { ...m, role } : m))),
-				onRemove: (id) => setShareMembers((current) => current.filter((m) => m.id !== id)),
+				// Removed, they lose access: a person also leaves any team she added that has them (unchecked in it), so the team
+				// assessment no longer counts them.
+				onRemove: (id) =>
+					setShareMembers((current) => {
+						const removed = current.find((m) => m.id === id);
+						return current
+							.filter((m) => m.id !== id)
+							.map((m) =>
+								removed?.kind === "person" && m.kind === "department" && samplePeopleIn(m.name).some((p) => p.name === removed.name)
+									? { ...m, excluded: [...new Set([...(m.excluded ?? []), removed.name])] }
+									: m,
+							);
+					}),
 				// Selecting a team's name lists its people.
 				peopleIn: samplePeopleIn,
 				onTeamPeopleChange: (id, excluded) => setShareMembers((current) => current.map((m) => (m.id === id ? { ...m, excluded } : m))),
@@ -2257,6 +2447,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 				items: library,
 				addedKey: libraryAddedKey,
 				added: libraryJustAdded,
+				already: libraryAlready,
 				onAdd: (items) => {
 					// Only if it changes the list (something already there doesn't).
 					fromPanel.current = items.some((item) => !library.some((other) => other.id === libraryItem(item.kind, item.label).id));
@@ -2416,12 +2607,15 @@ function WorkspacePrototype(props: PrototypeProps) {
 										context='workspace'
 										reviewers={review.reviewers}
 										version={review.published}
+										// Decided: the counts, the bar and the legend are only in the full report (Review status).
+										progress={!review.decision}
 										remindedAt={review.remindedAt}
 										onRemind={remind}
 										action={{ label: "View full report", onClick: () => openStatusAt(), ref: assessmentTrigger }}
 										onReviewerSelect={(id) => openStatusAt({ reviewer: id })}
 										// What to do next, on the card itself (prds/sparks-review.md, "The Team assessment card").
-										footer={reviewNext ? <ReviewNextOnCard next={reviewNext} onOpen={() => openStatusAt("next-step")} /> : undefined}
+										// "See what Sparks would change" opens Sparks's changes here, in the card, with the reviews' suggestions above them.
+										footer={reviewNext ? <ReviewNextOnCard next={reviewNext} suggestions={sampleReviewFeedback.nextSteps} /> : undefined}
 									/>
 								) : undefined
 							}
@@ -2439,7 +2633,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 							comments={{
 								items: ideaComments,
 								onChange: setIdeaComments,
-								author: { name: `${props.user.firstName} Morales`, avatarSrc: props.user.avatarSrc },
+								author: { name: `${props.user.firstName} Morales`, role: sampleOwnerDetail, avatarSrc: props.user.avatarSrc },
 								adding: addingComment,
 								mentionable: sampleMentionable,
 								openId: openIdeaComment,
@@ -2462,6 +2656,38 @@ function WorkspacePrototype(props: PrototypeProps) {
 								commentNotes={reviewerCommentNotes(review.reviewers, ideaComments, prototypeComments)}
 								onOpenComments={(id) => setCommentsReviewer({ id, key: Date.now() })}
 								focus={statusFocus}
+							/>
+						) : null}
+						{/* "Your recommendation": from "Submit for approval", on the card or in Review status, the same dialog. */}
+						{review ? (
+							<RecommendationDialog
+								open={recommendationFor !== undefined}
+								onOpenChange={(open) => {
+									if (!open) setRecommendationFor(undefined);
+								}}
+								text={sampleRecommendation(reviewEvaluation, reviewId, assessedSupport)}
+								recipient={decisionOwner}
+								issues={(() => {
+									const open = concept();
+									return open.knownIssues.length + open.gaps.length;
+								})()}
+								// Submitted: the changes left out (when she skipped them), her recommendation as sent, and on to the decision.
+								onSubmit={(text, edited) =>
+									setReview((current) =>
+										current
+											? {
+													...current,
+													...(recommendationFor === "skip" ? { changes: { made: false } } : {}),
+													recommendation: text,
+													recommendationEdited: edited,
+													status: { kind: "waiting", owner: sampleDecisionOwner.name },
+													submitted: true,
+													submittedAt: new Date().toISOString(),
+													decisionRemindedAt: undefined,
+												}
+											: current,
+									)
+								}
 							/>
 						) : null}
 						{/* Development handoff: opened from the card or Review status, the same dialog. */}
@@ -2542,14 +2768,18 @@ function WorkspacePrototype(props: PrototypeProps) {
 										}
 									: undefined
 							}
+							// "Fix all": Prototype opens with Sparks's plan for every finding it can fix, as one version.
+							onFixAll={
+								lastRunFinished && !lastRun?.stopped
+									? () => {
+											const started = startFixAll();
+											setMessages((current) => [...current, ...started]);
+										}
+									: undefined
+							}
 							onSelectFinding={selectFinding}
 							selectedFinding={selectedFinding}
 							onWatch={(id) => setWatching({ id, key: Date.now() })}
-							// A suggestion that's another direction: built as another path (as its card's "Generate prototype"), or opened.
-							directionAction={(id) => {
-								const picked = sampleDirections.find((d) => d.id === id);
-								return picked ? { built: paths.includes(id), onClick: () => runDirection(picked) } : undefined;
-							}}
 							onBackToChoice={() => {
 								const reply = backToChoice("The evaluation suggests it won't reach your target on its own.");
 								setMessages((current) => [...current, { id: `u${++nextId}`, from: "user", text: sampleBackToChoice }, withNewId(reply)]);

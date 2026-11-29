@@ -183,24 +183,39 @@ export const sampleProblemAddedWords = (text: string) =>
 		? undefined
 		: text.trim();
 
+/** "a, b and c". */
+const inWords = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
+
 /** "a", "b" and "c", in quotes. */
-const fileNames = (files: string[]) => {
-	const names = files.map((file) => `"${file}"`);
-	return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-};
+const fileNames = (files: string[]) => inWords(files.map((file) => `"${file}"`));
+
+/**
+ * How Sparks takes what she sent (prds/sparks.md, "The idea's library"): what's new is added, marked as hers; what's in
+ * the idea's library already (`already`, by name) is said to be there, not added again. `note`: her words came with it.
+ * "Thanks, I've added "a" to this idea, marked as yours. "b" was already there." / ""b" is already in this idea's library."
+ */
+function keptOpening(files: string[], already: string[] = [], note = false) {
+	const fresh = files.filter((file) => !already.includes(file));
+	const repeated = files.filter((file) => already.includes(file));
+	const added = fresh.length ? inWords([...fresh.map((file) => `"${file}"`), ...(note ? ["your note"] : [])]) : note ? "that" : "";
+	const are = repeated.length > 1 ? "were" : "was";
+	if (added && repeated.length) return `Thanks, I've added ${added} to this idea, marked as yours. ${fileNames(repeated)} ${are} already there.`;
+	if (added) return `Thanks, I've added ${added} to this idea, marked as yours.`;
+	return `${fileNames(repeated)} ${repeated.length > 1 ? "are" : "is"} already in this idea's library.`;
+}
 
 /**
  * Files she sent on their own, when Sparks didn't ask for any (prds/sparks.md, "The message box"): it keeps them and goes
  * back to what it was waiting for: her description (`start`), a question card (`card`) or another answer (`waiting`).
  */
-export function sampleFilesAddedReply(files: string[], waiting: "start" | "card" | "waiting" | "none"): SparksReply {
+export function sampleFilesAddedReply(files: string[], waiting: "start" | "card" | "waiting" | "none", already: string[] = []): SparksReply {
 	const next = {
 		start: "\n\n**What problem do you want to solve?**\nDescribe it in your own words.",
 		card: " Back to the question:",
 		waiting: " Whenever you're ready, we can go on.",
 		none: "",
 	}[waiting];
-	return { id: "files-added", from: "sparks", parts: [{ kind: "text", text: `Thanks, I've added ${fileNames(files)} to this idea, marked as yours.${next}` }] };
+	return { id: "files-added", from: "sparks", parts: [{ kind: "text", text: `${keptOpening(files, already)}${next}` }] };
 }
 
 /**
@@ -208,15 +223,14 @@ export function sampleFilesAddedReply(files: string[], waiting: "start" | "card"
  * and asks if there's anything else, and where she can add more later (prds/sparks-plan-problem.md, "Supporting
  * material"). Only once: what she adds then, or "That's all", goes on to who it affects.
  */
-export function sampleProblemEvidenceMoreReply(files: string[], words?: string): SparksReply {
-	const added = files.length ? `${fileNames(files)}${words ? " and your note" : ""}` : "that";
+export function sampleProblemEvidenceMoreReply(files: string[], words?: string, already: string[] = []): SparksReply {
 	return {
 		id: "problem-evidence-more",
 		from: "sparks",
 		parts: [
 			{
 				kind: "text",
-				text: `Thanks, I've added ${added} to this idea, marked as yours.\n\n**Anything else to add?**\n\nYou can always add more later: with "+" in the message box, or in the idea's library, from the folder at the top.`,
+				text: `${keptOpening(files, already, Boolean(words))}\n\n**Anything else to add?**\n\nYou can always add more later: with "+" in the message box, or in the idea's library, from the folder at the top.`,
 			},
 		],
 		quickReplies: [evidenceDone, attachFiles, addFromLibrary],
@@ -226,15 +240,8 @@ export function sampleProblemEvidenceMoreReply(files: string[], words?: string):
 }
 
 /** Step 4: Sparks says what she added, then checks who has the problem. `afterMore`: she's said "That's all". */
-export function sampleProblemWhoReplyAfter(files: string[], words?: string, afterMore = false): SparksReply {
-	const list = fileNames(files);
-	const opening = afterMore
-		? "Good. "
-		: files.length
-			? `Thanks, I've added ${list}${words ? " and your note" : ""} to this idea, marked as yours. `
-			: words
-				? "Thanks, I've added that to this idea, marked as yours. "
-				: "No problem. ";
+export function sampleProblemWhoReplyAfter(files: string[], words?: string, afterMore = false, already: string[] = []): SparksReply {
+	const opening = afterMore ? "Good. " : files.length || words ? `${keptOpening(files, already, Boolean(words))} ` : "No problem. ";
 	return {
 		id: "problem-who",
 		from: "sparks",

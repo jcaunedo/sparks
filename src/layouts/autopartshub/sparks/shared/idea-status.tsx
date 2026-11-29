@@ -14,7 +14,9 @@ const ideaStatusBadge: Record<IdeaStatus, { label: string; tone: BadgeProps["ton
 	// Published: with the teams, from the moment it's sent until she asks for a decision. One status, not how far each
 	// team is (Review shows that). Purple, as in sparks.ds "Sparks Project" (124:1752); the start page's "In review" too.
 	"in-review": { label: "In review", tone: "purple" },
-	waiting: { label: "Waiting for a decision", tone: "amber" },
+	// Blue, as Review's "Sent to {owner} for approval" (an info alert) right under it: one color for waiting on the
+	// decision owner. Not Figma's orange-red (Sparks → "Sparks", 1:2).
+	waiting: { label: "Waiting for a decision", tone: "blue" },
 	advanced: { label: "Advanced", tone: "green" },
 	stopped: { label: "Stopped", tone: "neutral" },
 };

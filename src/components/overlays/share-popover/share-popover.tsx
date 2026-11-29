@@ -52,7 +52,7 @@ const roleLabel = (role: ShareRole) => shareRoles.find((r) => r.value === role)?
 type SharePopoverProps = {
 	/** The popover's title, e.g. "Share idea". */
 	title?: React.ReactNode;
-	/** Under the title (14px medium): who sees it and when, e.g. "… see the idea and its prototype once you publish it." */
+	/** Under the title (14px medium): who sees it and when, e.g. "… Editors can access and collaborate now. Reviewers get access … when you publish." */
 	description?: React.ReactNode;
 	/** 8px under the field (12px muted): what each role adds. */
 	rolesHint?: React.ReactNode;
@@ -163,6 +163,28 @@ const [value, setValue] = React.useState("");
 	const listId = React.useId();
 	const has = new Set(members.map((member) => member.name.toLowerCase()));
 	const recommendedLeft = (recommended?.people ?? []).filter((reviewer) => !has.has(reviewer.name.toLowerCase()));
+	// How many people the ones left reach, for "View recommended reviewers (n)": each person once, whether recommended on
+	// their own or in a team (without anyone unchecked in its popover), and no one who already has access, on their own or
+	// through a team. A team whose people aren't known (`peopleIn`) counts as one.
+	const withAccess = new Set(
+		members.flatMap((member) =>
+			member.kind === "department" && peopleIn
+				? peopleIn(member.name)
+						.filter((person) => !member.excluded?.includes(person.name))
+						.map((person) => person.name.toLowerCase())
+				: [member.name.toLowerCase()],
+		),
+	);
+	const recommendedPeople = new Set(
+		recommendedLeft.flatMap((reviewer) =>
+			reviewer.kind === "department" && peopleIn
+				? peopleIn(reviewer.name)
+						.filter((person) => !(pendingExcluded[reviewer.name] ?? []).includes(person.name))
+						.map((person) => person.name.toLowerCase())
+				: [reviewer.name.toLowerCase()],
+		),
+	);
+	const recommendedCount = [...recommendedPeople].filter((name) => !withAccess.has(name)).length;
 	// The recommended reviewers are closed each time Share opens; she opens them from "View recommended reviewers".
 	const [showRecommended, setShowRecommended] = React.useState(false);
 	const { prefersReducedMotion } = useMotionPreference();
@@ -222,10 +244,10 @@ const [value, setValue] = React.useState("");
 					inputRef.current?.focus();
 				}}
 			>
-				{/* The title and the description 6px apart. */}
+				{/* The title and the description 6px apart. The title as Publish's (lg bold, prominent): one look for the header's popovers. */}
 				<div className='flex flex-col gap-1.5'>
 					<div className='flex items-center justify-between gap-3'>
-						<Typography as='h2' id={`${inputId}-title`} size='lg' weight='semibold' className='text-foreground-prominent'>
+						<Typography as='h2' id={`${inputId}-title`} size='lg' weight='bold' className='text-foreground-prominent'>
 							{title}
 						</Typography>
 						<Button variant='link' className='h-auto gap-1.5 p-0 font-semibold text-link' onClick={copyLink}>
@@ -233,7 +255,8 @@ const [value, setValue] = React.useState("");
 							{copied ? "Link copied" : "Copy link"}
 						</Button>
 					</div>
-					{/* Who sees it and when (14px medium); what each role adds sits under the field, by its role menu. */}
+					{/* Who sees it and when (14px medium, smaller than Publish's: it's a longer line); what each role adds sits under the
+					    field, by its role menu. */}
 					{description ? (
 						<p id={descriptionId} className='text-sm font-medium text-foreground'>
 							{description}
@@ -361,7 +384,7 @@ const [value, setValue] = React.useState("");
 								aria-controls={recommendedId}
 								onClick={() => setShowRecommended((open) => !open)}
 							>
-								{recommended?.label ?? "View recommended reviewers"} ({recommendedLeft.length})
+								{recommended?.label ?? "View recommended reviewers"} ({recommendedCount})
 								{/* Up while open, down while closed: one replacing the other in place (MOTION.md → `iconSwapVariants`). */}
 								<span className='relative grid size-4 place-items-center'>
 									<AnimatePresence initial={false}>
@@ -490,7 +513,7 @@ function ExpandBlock({ as = "div", className, children }: { as?: "div" | "li"; c
 /**
  * A recommended person or team, not added yet: the whole row adds it on a click (the circle-plus is the button for the
  * keyboard). A team's name opens its people instead; a click inside that popover (a portal, outside the row's DOM)
- * doesn't add it. While the row is hovered, or the button has focus, the circle-plus turns solid in the link color: the
+ * doesn't add it. While the row is hovered, or the button has focus, the circle-plus turns solid in the dark neutral: the
  * outline icon gives way to the filled one (MOTION.md: `iconSwapVariants`; reduced motion: at once).
  */
 function RecommendedRow({ name, onAdd, children }: { name: string; onAdd: () => void; children: React.ReactNode }) {
@@ -525,8 +548,8 @@ function RecommendedRow({ name, onAdd, children }: { name: string; onAdd: () => 
 					>
 						<AnimatePresence initial={false}>
 							<motion.span key={hot ? "solid" : "outline"} className='absolute inset-0 grid place-items-center' variants={swap} initial='hidden' animate='shown' exit='hidden'>
-								{/* Solid: the circle filled with the link color, the plus in the background color. */}
-								{hot ? <CirclePlus aria-hidden className='fill-link text-link [&_path]:stroke-background' /> : <CirclePlus aria-hidden />}
+								{/* Solid: the circle filled with the dark neutral (as Button `neutral`), the plus in its foreground color. */}
+								{hot ? <CirclePlus aria-hidden className='fill-neutral text-neutral [&_path]:stroke-neutral-foreground' /> : <CirclePlus aria-hidden />}
 							</motion.span>
 						</AnimatePresence>
 					</Button>

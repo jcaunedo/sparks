@@ -1,11 +1,13 @@
 import * as React from "react";
 import { ArrowUp, AtSign, CircleCheck, Ellipsis, Trash2 } from "lucide-react";
+import { motion } from "motion/react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/data-display/avatar";
 import { Button } from "@/components/buttons/button";
 import { handlePeopleKeys, matchPeople, PeopleList, type PeopleOption } from "@/components/forms/people-list";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/overlays/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/overlays/tooltip";
+import { confirmPattern, fadeVariants, iconSwapReducedVariants, iconSwapVariants, motionDuration, revealVariants, useMotionPreference } from "@/lib/motion";
 import { formatRelativeDate } from "@/lib/relative-date";
 import { cn } from "@/lib/utils";
 
@@ -285,8 +287,9 @@ function HeaderAction({ label, children, ...props }: React.ComponentProps<typeof
 function CommentMessage({ author, createdAt, content, quote }: Omit<CommentThreadMessage, "id">) {
 	const time = formatRelativeDate(createdAt);
 	return (
-		// A line above each message; 16px in, 16px under the line; 8px between the name, the quote and the text.
-		<div data-slot='comment-message' className='flex flex-col gap-2 border-t border-border px-4 pt-4'>
+		// A line above each message; 16px in, 16px under the line; 4px between the name, the quote and the text (8px read
+		// as a gap under a name with no role, centered on its 32px photo).
+		<div data-slot='comment-message' className='flex flex-col gap-1 border-t border-border px-4 pt-4'>
 			<div className='flex items-start gap-2'>
 				<div className='flex min-w-0 flex-1 items-center gap-2'>
 					<Avatar>
@@ -329,6 +332,30 @@ type CommentThreadProps = Omit<React.ComponentProps<"div">, "title"> & {
  * after a line, then the box to reply.
  */
 function CommentThread({ title = "Comment", messages, resolved = false, onResolvedChange, onDelete, reply, className, ...props }: CommentThreadProps) {
+	const { prefersReducedMotion } = useMotionPreference();
+	// "Mark as resolved" doesn't resolve it at once: the check turns solid green with "Marked as resolved" beside it (Confirm),
+	// held for `motionDuration.confirmHold`, then `onResolvedChange(true)` (where the app closes the thread). Closed sooner,
+	// it's still resolved.
+	const [confirming, setConfirming] = React.useState(false);
+	const resolveRef = React.useRef(onResolvedChange);
+	resolveRef.current = onResolvedChange;
+	const pending = React.useRef(false);
+	React.useEffect(() => {
+		if (!confirming) return;
+		pending.current = true;
+		const timer = window.setTimeout(() => {
+			pending.current = false;
+			setConfirming(false);
+			resolveRef.current?.(true);
+		}, motionDuration.confirmHold * 1000);
+		return () => window.clearTimeout(timer);
+	}, [confirming]);
+	React.useEffect(
+		() => () => {
+			if (pending.current) resolveRef.current?.(true);
+		},
+		[],
+	);
 	return (
 		<div
 			data-slot='comment-thread'
@@ -342,12 +369,30 @@ function CommentThread({ title = "Comment", messages, resolved = false, onResolv
 				<span className='min-w-0 flex-1 truncate text-sm font-medium text-foreground'>{title}</span>
 				<div className='-my-1.5 flex items-center'>
 					{onResolvedChange ? (
-						resolved ? (
+						confirming ? (
+							// The confirmation: "Marked as resolved" comes in beside the check (Reveal), which swaps to solid green and
+							// bumps once (Confirm), where the button was. Announced; nothing to select while it holds.
+							<span role='status' className='flex items-center text-sm font-medium text-success'>
+								<motion.span variants={prefersReducedMotion ? fadeVariants : revealVariants} initial='initial' animate='animate'>
+									Marked as resolved
+								</motion.span>
+								<motion.span
+									className='flex size-8 items-center justify-center'
+									variants={prefersReducedMotion ? iconSwapReducedVariants : iconSwapVariants}
+									initial='hidden'
+									animate='shown'
+								>
+									<motion.span className='flex' {...(prefersReducedMotion ? {} : confirmPattern)}>
+										<CircleCheckSolid className='size-4' />
+									</motion.span>
+								</motion.span>
+							</span>
+						) : resolved ? (
 							<HeaderAction label='Reopen' onClick={() => onResolvedChange(false)}>
 								<CircleCheckSolid className='text-success' />
 							</HeaderAction>
 						) : (
-							<HeaderAction label='Mark as resolved' onClick={() => onResolvedChange(true)}>
+							<HeaderAction label='Mark as resolved' onClick={() => setConfirming(true)}>
 								<CircleCheck aria-hidden />
 							</HeaderAction>
 						)
@@ -398,4 +443,4 @@ function CommentThread({ title = "Comment", messages, resolved = false, onResolv
 	);
 }
 
-export { CommentBox, CommentQuote, CommentText, CommentThread, type CommentAuthor, type CommentBoxProps, type CommentThreadMessage, type CommentThreadProps };
+export { CircleCheckSolid, CommentBox, CommentQuote, CommentText, CommentThread, type CommentAuthor, type CommentBoxProps, type CommentThreadMessage, type CommentThreadProps };

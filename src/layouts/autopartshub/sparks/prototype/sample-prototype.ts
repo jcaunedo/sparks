@@ -1,6 +1,7 @@
 import type { SparksReply } from "../workspace/workspace";
 import type { PrototypeContents } from "./direction-prototypes";
 import type { FitCheckChanges } from "./fit-check-prototype";
+import { sampleFixNext } from "./sample-fix";
 
 /*
  * The Prototype step for "Wrong-part returns" (prds/sparks-prototype.md): Sparks builds the chosen direction screen by
@@ -87,9 +88,16 @@ const inWords = (items: string[]) => (items.length < 2 ? items.join("") : `${ite
 
 /**
  * Built: what Sparks built (the direction, then each audience's screens), where to start and what's pretend, then the
- * question that finishes the step. `newPath`: another path, beside the first.
+ * question that finishes the step. `newPath`: another path, beside the first. `fixNext`: it was built to fix a finding
+ * on another path ("Fix in the prototype" on a finding whose fix is another direction), and that path has another
+ * finding the prototype can fix: "Fix finding {n} next" takes her back there, to its plan, as after any fix.
  */
-export function samplePrototypeReadyReply(direction: { id: string; name: string; idea: string }, contents: PrototypeContents[], newPath = false): SparksReply {
+export function samplePrototypeReadyReply(
+	direction: { id: string; name: string; idea: string },
+	contents: PrototypeContents[],
+	newPath = false,
+	fixNext?: { number: number; path: string },
+): SparksReply {
 	const idea = direction.idea.charAt(0).toLowerCase() + direction.idea.slice(1);
 	const opening = newPath
 		? `Done. "${direction.name}" is a new path in your plan, and its prototype is ready. Your other path stays as it was; switch between them at the top of the prototype.`
@@ -104,10 +112,10 @@ export function samplePrototypeReadyReply(direction: { id: string; name: string;
 		parts: [
 			{
 				kind: "text",
-				text: `${opening}\n\n**Here's what I built:**\n\n**${direction.name}:** ${idea}\n\n${note}${screens}\n\n${readyIntros[direction.id] ?? readyIntros["fit-check"]}\n\n**Ready for me to put it through its paces?**\n\nIn Evaluate, AI agents with the profiles of different people who'd use it will try it in realistic scenarios, and I'll check it against AutoParts Co.'s data. Try it first if you like, and tell me what to change, or point at something.`,
+				text: `${opening}\n\n**Here's what I built:**\n\n**${direction.name}:** ${idea}\n\n${note}${screens}\n\n${readyIntros[direction.id] ?? readyIntros["fit-check"]}\n\n**Ready for me to put it through its paces?**\n\nIn Evaluate, AI agents with the profiles of different people who'd use it will try it in realistic scenarios, and I'll check it against AutoParts Co.'s data. Try it first if you like, and tell me what to change, or point at something.${fixNext ? `\n\nOr I can fix finding ${fixNext.number} on "${fixNext.path}" next.` : ""}`,
 			},
 		],
-		quickReplies: samplePrototypeReadyReplies,
+		quickReplies: fixNext ? [samplePrototypeReadyReplies[0], sampleFixNext(fixNext.number), ...samplePrototypeReadyReplies.slice(1)] : samplePrototypeReadyReplies,
 	};
 }
 

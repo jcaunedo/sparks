@@ -73,7 +73,7 @@ const meta = {
 			{ label: "Effort", value: "Medium" },
 			{ label: "Risk", value: "Medium" },
 		],
-		lines: [{ label: "The catch", content: "Product pages can't change until early January, so it can't launch before then." }],
+		lines: [{ label: "Downside", content: "Product pages can't change until early January, so it can't launch before then." }],
 		details,
 		action: { label: "Generate prototype", onClick: () => {} },
 	},

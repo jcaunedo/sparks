@@ -1,9 +1,9 @@
 <!--
 Created: Nov 21, 2026
 Created by: Julio Caunedo
-Last updated: Nov 27, 2026
-Latest update: a direction card that isn't generated yet has a dashed border; it turns solid once its prototype is built. Why: Dana tells the directions she hasn't tried from the ones with a prototype at a glance, without reading each status.
-Recent updates: a direction card shows its status on a second line under its name ("Not generated yet", "Generated" or "In Review"), and the name is larger (20px). Its "where" line starts with a globe when it's online and a map pin when it's a physical place. The whole header of a direction card opens and closes it, with chevrons after its labels.
+Last updated: Nov 29, 2026
+Latest update: a direction card's main downside is labeled "Downside" (was "The catch"). Why: "the catch" is an idiom that hints at something hidden; "Downside" is plain and pairs with "What's good".
+Recent updates: a direction card that isn't generated yet has a dashed border, solid once its prototype is built. It shows its status on a second line under its name ("Not generated yet", "Generated" or "In Review"), and the whole header opens and closes it.
 Scope: the Generate directions part of Plan, the fourth of Plan's five parts: how Sparks proposes different ways to solve the problem, what each direction shows, Sparks's pick, and the Directions it adds to the concept.
 Purpose: defines how Dana sees a real range of solutions, grounded in what AutoParts Co. already has, before she commits to one.
 -->
@@ -103,7 +103,7 @@ Why: the first idea is rarely the best one, and comparing only versions of one i
 
 ## What each direction shows
 
-Each direction is a card in the conversation. ~~The cards sit side by side, and each opens to show its details:~~ ~~The card shows the preview, "Direction {n} of {count}", the name, the idea, what's good, what's hard and anything tried before; "More about it" opens the rest (how it works, expected impact, builds on, rough effort, what we don't know yet, departments it touches). A badge says "Your idea" on Dana's, and "Kept" or "Set aside" once she answers.~~ The card shows "Recommended" on Sparks's pick and "Your idea" on Dana's, the name, its status under the name, the idea, where it changes things ("On the product page"), three ratings in words (Effect, Effort, Risk) and the catch, its main downside in one line. "Show more" opens the rest: what's good, how it works, expected effect, tried before, the reasons for the effort and risk, builds on, what we don't know yet and the teams it touches. The parts:
+Each direction is a card in the conversation. ~~The cards sit side by side, and each opens to show its details:~~ ~~The card shows the preview, "Direction {n} of {count}", the name, the idea, what's good, what's hard and anything tried before; "More about it" opens the rest (how it works, expected impact, builds on, rough effort, what we don't know yet, departments it touches). A badge says "Your idea" on Dana's, and "Kept" or "Set aside" once she answers.~~ The card shows "Recommended" on Sparks's pick and "Your idea" on Dana's, the name, its status under the name, the idea, where it changes things ("On the product page"), three ratings in words (Effect, Effort, Risk) and its downside ("Downside"), its main one, in one line. "Show more" opens the rest: what's good, how it works, expected effect, tried before, the reasons for the effort and risk, builds on, what we don't know yet and the teams it touches. The parts:
 
 | Part | Holds |
 | --- | --- |
@@ -112,13 +112,13 @@ Each direction is a card in the conversation. ~~The cards sit side by side, and 
 | Status | A second line under the name, smaller and muted: "Not generated yet" (no prototype yet), "Generated" (its prototype is built, a path) or "In Review" (that path is in Review) |
 | Where | Where it changes things, in plain words: "On the product page", "At checkout", "Behind the scenes: stores, the returns team and the catalog team" |
 | Effect, Effort, Risk | Three words: Big, Some, Little or Unclear effect on the main measure; Small, Medium or Large effort; Low, Medium or High risk. Their reasons are under "Show more" |
-| The catch | Its main downside, in one line: a broken limit, something at risk, or its biggest weakness |
+| ~~The catch~~ Downside | Its main downside, in one line: a broken limit, something at risk, or its biggest weakness. ✅ **Resolved:** the label reads "Downside", not "The catch". Why: "the catch" is an idiom that hints at something hidden; "Downside" is plain, reads the same for everyone and pairs with "What's good". Sparks's messages can still say "The catch is timing: …", where the idiom reads naturally |
 | The idea | One sentence |
 | How it works | Three to five steps, as the person affected would live them: "You add your car once: enter its VIN, upload an invoice from a past repair, or pick the year, make, model, trim and engine. You check it's the right car, and save it. Every part says 'Fits your 2015 F-150' or 'Doesn't fit'. If it doesn't, you see parts that do." |
 | Expected impact | Which success measures it's likely to move, and why: evidence with its source, or an assumption |
 | Builds on | Existing apps, data and design system patterns it reuses: "Uses the vehicles customers already save in their account" |
 | What's good | Its main strengths, in a few words |
-| ~~What's hard~~ | ~~Its main costs and risks, in a few words~~ (the catch, and the effort and risk reasons) |
+| ~~What's hard~~ | ~~Its main costs and risks, in a few words~~ (the downside, and the effort and risk reasons) |
 | Rough effort | Small, Medium or Large, with a one-line reason from engineering context |
 | What we don't know yet | The questions it raises, which become assumptions if it's chosen |
 | Departments it touches | From the brief's "Who's involved" |

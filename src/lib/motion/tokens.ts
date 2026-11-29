@@ -36,6 +36,8 @@ const motionDuration = {
 	glideScroll: 1.2,
 	/** Every tooltip: how long the pointer rests on its control before it shows (keyboard focus shows it at once). */
 	tooltipDelay: 1,
+	/** A confirmation that stays in place before what it confirms closes ("Marked as resolved" on a comment's thread). */
+	confirmHold: 1.2,
 } as const;
 
 /** Pixels. */

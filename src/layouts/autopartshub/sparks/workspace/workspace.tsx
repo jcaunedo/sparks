@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ArrowLeft, Bell, ClipboardCheck, Undo2, Folder, ListChecks, MessageCircle, Paperclip, Pencil, RotateCcw, Smartphone, X, Zap } from "lucide-react";
+import { ArrowLeft, Bell, ClipboardCheck, Undo2, Folder, ListChecks, LoaderCircle, MessageCircle, Paperclip, Pencil, RotateCcw, Smartphone, X, Zap } from "lucide-react";
 import { animate, AnimatePresence, motion, useAnimationControls, useIsPresent, usePresenceData, type Variants } from "motion/react";
 
 import { ActivityFeed } from "@/components/chat/activity-feed";
@@ -559,7 +559,7 @@ type SparksWorkspaceProps = {
 		/** Selecting one opens its part in Review. */
 		onOpenIdeaComment?: (id: string) => void;
 		/**
-		 * Opens Comments at a reviewer's comments, e.g. from their comments line in Review status's "Assessments"; `key`
+		 * Opens Comments at a reviewer's comments, e.g. from their comments line in Review status's "Each reviewer's assessment"; `key`
 		 * tells a new request from the same one.
 		 */
 		openReviewer?: { id: string; key: number };
@@ -597,8 +597,10 @@ type SparksWorkspaceProps = {
 	 * "Share" in the header, in every step (shown when given): UCL's `SharePopover`, the same in every step (prds/sparks.md,
 	 * "Sharing a concept"): the three roles, who has access, a field to add a person or a department, "Copy link", and
 	 * the recommended reviewers once there's a direction (`share.recommended`). The workspace gives its copy.
+	 * `published`: the idea is out for review, so the reviewers she adds ("Can comment", "Can edit") are invited right away,
+	 * to the version published (prds/sparks-review.md, "Team assessment and Review status").
 	 */
-	share?: Omit<SharePopoverProps, "children">;
+	share?: Omit<SharePopoverProps, "children"> & { published?: boolean };
 	/**
 	 * The directions as paths in the prototype (prds/sparks-plan-compare.md, "Directions in the plan"): the ones
 	 * built, the one shown, the ones in Review (each card's status), and what a direction card's "Generate prototype" and
@@ -617,11 +619,13 @@ type SparksWorkspaceProps = {
 	 */
 	library?: Pick<LibraryPanelProps, "items" | "onAdd" | "onRemove"> & {
 		/**
-		 * Changes each time something is added from the conversation: the folder bounces, to show where it went, and a toast
-		 * confirms it (`added`: what was just added, named in it), with "View" to open Library.
+		 * Changes each time she sends something that lands in Library from the conversation, new or not: the folder bounces,
+		 * to show where it went, and a toast confirms it, with "View" to open Library: "Added to this idea's library" naming
+		 * `added` (what was just added), or, when all of it was there already (`already`), "Already in this idea's library".
 		 */
 		addedKey?: number;
 		added?: LibraryItem[];
+		already?: LibraryItem[];
 	};
 	/**
 	 * "Publish" in the header, after Share, on Review only (prds/sparks-review.md, "Publishing"): gives the teams who review
@@ -633,7 +637,12 @@ type SparksWorkspaceProps = {
 	 * the email after its message. "Publish & invite" calls `onClick`. Without `details`, "Publish" publishes at once
 	 * (e.g. "Publish update"). `blocked`: "Publish & invite" can't be selected yet (no one to send it to).
 	 */
-	publish?: PanelActionProps & {
+	publish?: Omit<PanelActionProps, "onClick"> & {
+		/**
+		 * Publishes. While what it returns is pending, the button reads "Publishing…" with a spinner; once it settles, a
+		 * toast confirms it went out (the button is "Published" by then, from `label`).
+		 */
+		onClick?: () => void | Promise<void>;
 		details?: {
 			items: PublishItem[];
 			reviewers: number;
@@ -1021,6 +1030,28 @@ function SparksWorkspace({
 	// Share, opened from its button or from "Manage reviewers" in Publish (once Publish has closed and given focus back).
 	const [shareOpen, setShareOpen] = React.useState(false);
 	const openShare = () => window.setTimeout(() => setShareOpen(true), 0);
+	// Publishing (prds/sparks-review.md, "Publishing"): "Publishing…" with a spinner while it goes out, then the button is
+	// "Published" and a toast confirms it: the first time, who has it; an update, that they see it now.
+	const [publishing, setPublishing] = React.useState(false);
+	const runPublish = async (update: boolean) => {
+		if (publishing) return;
+		const reviewers = publish?.details?.reviewers;
+		setPublishing(true);
+		try {
+			await publish?.onClick?.();
+		} finally {
+			setPublishing(false);
+		}
+		if (update) toast.success("Update published", { description: "Your reviewers see the latest version now." });
+		else
+			toast.success("Your idea is published", {
+				description: reviewers
+					? `Shared with ${reviewers} team ${reviewers === 1 ? "member" : "members"}. They'll get an email invitation.`
+					: undefined,
+			});
+	};
+	const publishFirst = () => void runPublish(false);
+	const publishUpdate = () => void runPublish(true);
 	// How many prototypes "Publish your idea" shares (every path of every idea): its copy says "prototype" or "prototypes".
 	const publishedPaths = publish?.details?.items.reduce((n, item) => n + (item.paths?.length ?? 1), 0) ?? 0;
 	const reachedIndex = sparksSteps.findIndex((step) => step.id === reachedStep);
@@ -1197,6 +1228,61 @@ function SparksWorkspace({
 
 	// "Not quite" on a question card: the question stays open, and the message box is ready for her answer.
 	const composerRef = React.useRef<HTMLTextAreaElement>(null);
+	// Toasts sit bottom center, just above the message box (12px over it), so they never cover what she's typing; they
+	// follow the box as it grows. Without the box on screen (it's hidden), Sonner's own 24px from the bottom.
+	const [toastBottom, setToastBottom] = React.useState<number>();
+	// What changes in Share takes effect at once for two kinds of people, so a toast says so (one for everyone added
+	// together, e.g. "Add all"): reviewers added once it's published ("Can comment" or "Can edit", or a viewer made one)
+	// get the invitation to the published version; someone made an editor can work on it now.
+	const shareMembers = share?.members;
+	const sharePublished = Boolean(share?.published);
+	const membersBefore = React.useRef(shareMembers);
+	React.useEffect(() => {
+		const previous = membersBefore.current ?? [];
+		const before = new Map(previous.map((m) => [m.id, m.role]));
+		membersBefore.current = shareMembers;
+		if (!shareMembers) return;
+		// Removed: they lose access, and once it's published a reviewer leaves the team assessment.
+		const removed = previous.filter((m) => m.role !== "owner" && !shareMembers.some((now) => now.id === m.id));
+		if (removed.length) {
+			const reviewed = sharePublished && removed.some((m) => m.role === "commenter" || m.role === "editor");
+			toast.success(`${inWordsWithAnd(removed.map((m) => m.name))} removed`, {
+				description: `They no longer have access to this idea${reviewed ? ", and aren't counted in the team assessment" : ""}.`,
+			});
+		}
+		const reviews = (role?: string) => role === "commenter" || role === "editor";
+		const invited = sharePublished ? shareMembers.filter((m) => reviews(m.role) && !reviews(before.get(m.id))) : [];
+		const editors = shareMembers.filter((m) => m.role === "editor" && before.get(m.id) !== "editor" && !invited.includes(m));
+		if (invited.length) {
+			const names = inWordsWithAnd(invited.map((m) => m.name));
+			const allEditors = invited.every((m) => m.role === "editor");
+			toast.success(invited.length === 1 ? `Invitation sent to ${names}` : "Invitations sent", {
+				description: `${invited.length === 1 ? (allEditors ? "They can edit now, and they'll" : "They'll") : allEditors ? `${names} can edit now, and they'll` : `${names} will`} get an email to assess the published version.`,
+			});
+		}
+		if (editors.length)
+			toast.success(`${inWordsWithAnd(editors.map((m) => m.name))} can edit now`, {
+				description: "They can work on this idea with you right away, in your conversation with Sparks too.",
+			});
+	}, [shareMembers, sharePublished]);
+	// Share's own props: `published` is the workspace's, for the description and the toasts.
+	const shareProps = share && (({ published: _published, ...rest }: NonNullable<typeof share>) => rest)(share);
+	React.useEffect(() => {
+		const box = composerRef.current?.closest<HTMLElement>("[data-slot='prompt-composer']");
+		if (!box) return;
+		const place = () => {
+			const { top, height } = box.getBoundingClientRect();
+			setToastBottom(height ? Math.round(window.innerHeight - top + 12) : undefined);
+		};
+		place();
+		const observer = new ResizeObserver(place);
+		observer.observe(box);
+		window.addEventListener("resize", place);
+		return () => {
+			observer.disconnect();
+			window.removeEventListener("resize", place);
+		};
+	}, []);
 	const answeringPart =
 		last?.from === "sparks"
 			? last.parts.find((part) => part.kind === "suggestion" && part.suggestion.answering)
@@ -1320,14 +1406,15 @@ const libraryOpen = sidePanel === "library";
 		if (libraryAddedKey === bouncedFor.current) return;
 		bouncedFor.current = libraryAddedKey;
 		void libraryBounce.start("bounce");
-		// And a toast confirms it, naming what was added (the first three, then how many more), with "View" to open Library.
-		const names = (library?.added ?? []).map((item) => `"${item.title ?? item.label}"`);
-		if (!names.length) return;
-		const shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names;
-		toast.success("Added to this idea's library", {
-			description: listInWords(shown),
-			action: { label: "View", onClick: () => setSidePanel("library") },
-		});
+		// And a toast confirms it, naming what was added (the first three, then how many more), with "View" to open Library;
+		// when all of it was there already, it says so.
+		const named = (items: LibraryItem[]) => {
+			const names = items.map((item) => `"${item.title ?? item.label}"`);
+			return listInWords(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names);
+		};
+		const view = { label: "View", onClick: () => setSidePanel("library") };
+		if (library?.added?.length) toast.success("Added to this idea's library", { description: named(library.added), action: view });
+		else if (library?.already?.length) toast.info("Already in this idea's library", { description: named(library.already), action: view });
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [libraryAddedKey, libraryBounce]);
 	// A step not reached yet, selected to see what it is: its empty state takes the preview's place until she goes back
@@ -1501,9 +1588,8 @@ const libraryOpen = sidePanel === "library";
 		// The Comments panel is a column of its own on the right, the screen's full height, beside the header too (Sparks
 		// "Sparks Project", 63:12460, "Plan summary"); everything else is in the column on its left.
 		<div className='flex h-screen bg-background bg-linear-to-b from-background from-50% to-[color-mix(in_srgb,var(--background-subtle)_50%,var(--background))] text-foreground'>
-		{/* Toasts (confirmations, e.g. what was added to Library): top center, over the header, as shadcn's; at the bottom
-		    they covered the message box's buttons. */}
-		<Toaster position='top-center' />
+		{/* Toasts (confirmations, e.g. what was added to Library): bottom center, above the message box (DESIGN.md → "Toasts"). */}
+		<Toaster position='bottom-center' offset={toastBottom === undefined ? undefined : { bottom: toastBottom }} />
 		<div className='flex min-w-0 flex-1 flex-col'>
 			{/* sparks.ds "header-autopartshub" → "Sparks Project" (32:1145): the back button and the concept's name on the left
 			    (2xl bold, 24/30, dotted underline: selected, it's renamed), the steps centered, the actions on the right. No logo, no
@@ -1577,12 +1663,18 @@ const libraryOpen = sidePanel === "library";
 				{/* "Share", in every step (prds/sparks.md, "Sharing a concept"): Figma's Share, Button Outlined lg · 36, its label
 				    alone (no icon). No avatars beside it (32:1145): who has access is in Share's popover. */}
 				{share ? (
-					// The same Share in every step: whoever she adds with "Can view" or "Can comment" sees it once she publishes it.
+					// The same Share in every step: whoever she adds with "Can view" or "Can comment" sees it once she publishes it (at
+					// once, invited, when it's already out).
 					<SharePopover
 						title='Share idea'
-						description='People and departments you add see the idea and its prototype once you publish it.'
 						rolesHint='With "Can comment", they can also leave feedback. With "Can edit", they work on it with you right away, in your conversation with Sparks too.'
-						{...share}
+						{...shareProps!}
+						// Once it's published, the reviewers she adds are invited right away: the description says so.
+						description={
+							share.published
+								? "Add people or departments to your idea. Editors can access and collaborate now. Reviewers you add get the invitation to the published version right away."
+								: "Add people or departments to your idea. Editors can access and collaborate now. Reviewers get access to the idea and its prototype when you publish."
+						}
 						// Also opened from "Manage reviewers" in Publish.
 						open={shareOpen}
 						onOpenChange={setShareOpen}
@@ -1595,7 +1687,13 @@ const libraryOpen = sidePanel === "library";
 				    who review and decide (a fixed version). Unavailable, it says why in a tooltip (a disabled button gets no
 				    hover, so the tooltip sits on a wrapper that takes focus). */}
 				{publish ? (
-					publish.published && !publish.disabled ? (
+					publishing ? (
+						// Going out: the dark button stays, with a spinner, and can't be selected again.
+						<Button variant='neutral' aria-disabled className='pointer-events-none'>
+							<LoaderCircle data-icon='inline-start' aria-hidden className='animate-spin motion-reduce:animate-none' />
+							<span role='status'>Publishing…</span>
+						</Button>
+					) : publish.published && !publish.disabled ? (
 						// "Published": the teams have the latest. A Flat button (sparks.ds 38:324) that shows what went out, when and to
 						// whom (sparks.ds "Publish your idea (popover)" → Published, 138:2887).
 						<PublishPopover
@@ -1663,7 +1761,7 @@ const libraryOpen = sidePanel === "library";
 									: undefined
 							}
 							publishLabel='Publish & invite'
-							onPublish={publish.onClick}
+							onPublish={publishFirst}
 							blocked={publish.blocked}
 							open={publish.open}
 							onOpenChange={publish.onOpenChange}
@@ -1674,7 +1772,7 @@ const libraryOpen = sidePanel === "library";
 						<Button
 							variant='neutral'
 							disabled={publish.disabled}
-							onClick={publish.onClick}
+							onClick={/update/i.test(publish.label) ? publishUpdate : publishFirst}
 						>
 							{publish.label}
 						</Button>

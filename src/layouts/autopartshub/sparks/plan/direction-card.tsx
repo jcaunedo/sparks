@@ -106,7 +106,7 @@ function DirectionCard({ direction, number, status = "not-generated", action, cl
 				{ label: "Effort", value: direction.effort.size },
 				{ label: "Risk", value: direction.risk.level },
 			]}
-			lines={[{ label: "The catch", content: direction.catch }]}
+			lines={[{ label: "Downside", content: direction.catch }]}
 			details={[
 				{ label: "What's good", content: direction.good },
 				{

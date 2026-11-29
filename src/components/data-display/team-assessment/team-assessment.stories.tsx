@@ -81,6 +81,9 @@ export const CompletedNegative: Story = { args: { summary: "The team does not re
 /** After "Send a reminder": it says so instead. */
 export const Reminded: Story = { args: { reminded: "Reminder sent on Nov 27, 2026, 2:46 PM" } };
 
+/** Without the progress (`progress={false}`): the title, the summary and the footer, e.g. once a decision is made. */
+export const WithoutProgress: Story = { args: { summary: "The team recommends moving forward.", support: 6, against: 2, progress: false } };
+
 /** `inset`, inside a white panel (Review status, sparks.ds 135:2393), with no action. */
 export const Inset: Story = {
 	args: { variant: "inset", action: undefined },
