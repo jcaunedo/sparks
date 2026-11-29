@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /*
  * shadcn/ui Table (new-york-v4), as is: a plain `table` in a horizontally scrolling container, rows with a line under
- * each. Not in sparks.ds yet. E.g. Review status's "Assessment criteria".
+ * each. Not in sparks.ds yet. Not used in Sparks's screens yet.
  */
 
 /** A table of rows and columns, in a container that scrolls sideways when it's too wide. */

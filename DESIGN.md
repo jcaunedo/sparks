@@ -1089,6 +1089,10 @@ So the lg frame at exactly 1024px gets the "lg and below" layout, and the next l
 
 **Why:** Sonner injects its own CSS, with a system font and its own sizes, that wins over plain utilities; without the `!` classes the toast drops out of Figtree and the type scale. shadcn's source reads the theme from next-themes, which this repo doesn't use. At the bottom right, the toast covered the message box's Send button at 1440px. Top center was chosen to match shadcn's; it covers the step pills for the few seconds it shows.
 
+**Rule (motion):** at the top, the toast in front slides in from above the window and back up out of it, with no fade (MOTION.md → Toasts). `Toaster` sets `--toast-out` (`calc(-100% - var(--offset-top) - 24px)`: its height, the offset and room for its shadow), `--toast-enter` and `--toast-exit` on the toaster from `enterTransition`, `exitTransition` and `motionDistance.medium`, and `toastMotionClasses` apply them, with `!`, on Sonner's states: `data-[mounted=false]` and `data-[removed=true][data-swipe-out=false]` move it to `translateY(var(--toast-out))` at full opacity; the transitions are `motion-safe:`.
+
+**Why:** Sonner's own exit moves the toast only its height while fading, over 400ms, and removes it 200ms after it starts (`TIME_BEFORE_UNMOUNT`), so it showed as half a fade over the header. The exit stays under those 200ms (`exitTransition`, 160ms). Without `motion-safe:`, the `!` transitions would override Sonner's reduced-motion rule. A shadcn resync of `sonner.tsx` drops all of this: check `toastMotion` and `toastMotionClasses` are still there, and that the toast in the Sonner story at `top-center` starts above the window.
+
 ## Dialogs animate with Motion, not `animate-in` classes (`src/components/overlays/dialog/dialog.tsx`)
 
 **Rule:** `DialogContent` grows in from 95% as it fades in, and shrinks back as it closes, with Motion (`dialogVariants`, the scrim `overlayVariants`), wrapped in `AnimatePresence` and kept mounted through its exit with Radix's `forceMount`. `Dialog` tracks whether it's open (controlled or not) and passes it down in `DialogOpenContext`, so the content knows when to play its way out.

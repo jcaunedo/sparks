@@ -52,8 +52,8 @@ const motionDistance = {
 	large: 40,
 	/** How high the assistant's thinking dot hops (ThinkingIndicator). */
 	thinkingHop: 6,
-	/** How high a small icon hops when something lands in it (Bounce); its second hop is half that. */
-	bounce: 6,
+	/** How high a small icon hops when something lands in it (Bounce); its second hop is less than half that, its third a nudge. */
+	bounce: 12,
 } as const;
 
 /** Unitless scale factors. */
@@ -84,6 +84,10 @@ const motionScale = {
 	drag: 1.03,
 	/** Peak of a small trigger icon's Pending pulse (e.g. an AI mark while it generates). */
 	pendingIcon: 1.3,
+	/** Bounce: the icon stretched tall (and as much narrower) on its way up. */
+	bounceStretch: 1.15,
+	/** Bounce: the icon squashed (and as much wider) as it lands, from its bottom edge. */
+	bounceSquash: 0.8,
 	/** The assistant's thinking dot as it lands: squashed to this height (and as much wider), then back to round. */
 	thinkingSquash: 0.8,
 } as const;

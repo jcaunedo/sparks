@@ -2,8 +2,8 @@
 Created: Nov 21, 2026
 Created by: Julio Caunedo
 Last updated: Nov 28, 2026
-Latest update: "Create in Jira" (an epic with a story per user story) is replaced by "Development handoff", on the card and in Review status: a dialog where Sparks drafts one Jira story from the advanced path and its published version, for Dana to check and refine before it's created; once created, the card shows its key and "View in Jira" ([sparks-development-handoff.md](sparks-development-handoff.md)). The summary's first line no longer repeats the evidence outcomes listed at its end; it keeps the method. "The reviews are in" waits for everyone invited (the card's "5 of 5"), and it and the recommendation count the card's views. Why: developers need one story that holds the requirements, criteria and context together, and Dana checks what goes before it goes; the outcomes were said twice a few lines apart.
-Recent updates: Review status's list of reviewers is titled "Assessments" (was "Reviewers"), in Comments too, and each person who has commented shows how many comments, with a link to them. Each reviewer shows their photo and, under their name, their title and team as in Share, with their status and when they got there ("Invited · 14 min ago").
+Latest update: Review status no longer has the "Assessment criteria" table (results by area), on the panel or in the downloaded report; it goes from the feedback summary to the next steps. That leaves only what comes from what the reviewers said. Why: an assessment is a view and a sentence on why, not a rating per area, so the areas' results had no source; the summary, next steps and "The reviews are in" already say where the concerns are.
+Recent updates: "Create in Jira" is replaced by "Development handoff": Sparks drafts one Jira story from the advanced path for Dana to check before it's created ([sparks-development-handoff.md](sparks-development-handoff.md)). "The reviews are in" waits for everyone invited, and the summary's first line keeps the method without repeating the evidence outcomes. Review status's list of reviewers is titled "Assessments".
 Scope: Review, the last of a Sparks concept's four steps (Plan, Prototype, Evaluate, Review), where it advances or not: the concept prepared for review, bringing in the UX team, engineering and the departments involved, Dana's recommendation, the decision owner's decision, and what happens after.
 Purpose: defines how a concept enters AutoParts Co.'s product process instead of going around it: reviewed by the people who will shape it, decided by the person who owns the decision, and shared with the teams when it advances.
 -->
@@ -323,7 +323,7 @@ One source for the card and Review status:
 - **Counts,** for the published version shown: received (each person once, their latest), support, doesn't support, pending (asked minus received).
 - **What Sparks makes of them** (Review status): the feedback summary, a result per area, recommended next steps. In the product they're derived from the assessments received; in the demo they're sample text.
 
-⚠️ **Gap:** ~~a reviewer's assessment today is "Advance", "Advance with changes" or "Don't advance yet" ("What reviewers see and do"). How those map to "support" and "doesn't support", and~~ counting "Advance with changes" as support is the demo's reading, not a decided rule; and where the areas' results come from (a question per area in the assessment?)~~,~~ isn't decided. In the demo the areas are sample data.
+⚠️ **Gap:** ~~a reviewer's assessment today is "Advance", "Advance with changes" or "Don't advance yet" ("What reviewers see and do"). How those map to "support" and "doesn't support", and~~ counting "Advance with changes" as support is the demo's reading, not a decided rule~~; and where the areas' results come from (a question per area in the assessment?)~~~~,~~ ~~isn't decided. In the demo the areas are sample data.~~ ✅ **Resolved:** there are no results by area (Review status, "Assessment criteria"), so nothing needs a source.
 
 ~~⚠️ **Conflict:** the demo has two samples that don't agree: the teams reviewing (3 or 4 departments, under "Assessments", whose views move the next step) and the 8 people assessing (the card). Once all the teams have given their view, the next step can say "The reviews are in" while the card still shows people pending. 🙋 **Open question:** are reviewers people or teams? One list should feed both.~~ ✅ **Resolved:** reviewers are people, each in a team, and they're the people the card counts: "The reviews are in" comes when the card reads "5 of 5", and its one-line verdict counts the same views ("3 of the 5 reviewers would advance it, 2 of them with changes; 2 wouldn't yet.").
 
@@ -345,7 +345,7 @@ One source for the card and Review status:
 | Completed, mixed | Everyone in, even | The team has mixed recommendations on moving forward. |
 | Completed, negative | Everyone in, more against | The team does not recommend moving forward. |
 
-- The card is hidden before publishing. Awaiting, it shows "0 of 5", the whole bar pending, and the reminder; Review status shows no results ("The feedback summary, the results by area and the next steps show here once the first assessment is in."), never a made-up summary.
+- The card is hidden before publishing. Awaiting, it shows "0 of 5", the whole bar pending, and the reminder; Review status shows no results ("The feedback summary and the next steps show here once the first assessment is in."), never a made-up summary.
 - Progress, the bar, the legend and the summary update as each assessment comes in (the bar's segments move to their new shares; reduced motion: at once). The demo starts empty when she publishes; the reviewers open it, comment, then give their view in turn, a view about every 2.5 seconds, in the order Sparks suggested them: through 3 of 5 (2 support, 1 doesn't) to all 5 (3 and 2) for "Fit check before you buy", in about 20 seconds.
 - **Not approval.** A positive majority, or everyone in, is the team's recommendation, never the decision: Review status says "The team's assessments inform the decision. The decision owner makes it, once you ask.", and the decision stays "The recommendation" and "The decision".
 
@@ -358,13 +358,13 @@ In the prototype's place on the right (a white panel with a border, 16px corners
 1. **Header:** the back arrow ("Back to the prototype"), **"Review status"**, under it the published version it's about and when, and **"Download report"** on the right.
 2. **Team assessment:** the card, inset, ~~with "View assessments" (shown, not available yet: "Each person's assessment: coming soon"),~~ with no action, then the line on what it doesn't decide.
 3. **Feedback summary:** Sparks's synthesis of the assessments received so far, then "AI-generated · Based on 3 assessments" (small, muted), so it reads as what the team said, apart from the business data and the simulation in the idea. Once an assessment is in.
-4. **Assessment criteria:** a table, Area and Result: "Problem is worth solving: Strong support", "Proposed direction: Support", "Business value: Strong support", "Technical feasibility: Mixed", "Ready to implement: Needs validation". Plain text, no badges. These are areas of the assessment, not the decision.
+~~4. **Assessment criteria:** a table, Area and Result: "Problem is worth solving: Strong support", "Proposed direction: Support", "Business value: Strong support", "Technical feasibility: Mixed", "Ready to implement: Needs validation". Plain text, no badges. These are areas of the assessment, not the decision.~~ ✅ **Resolved:** Review status has no "Assessment criteria" table. Why: nothing feeds it: an assessment is a view ("Advance", "Advance with changes", "Don't advance yet") and a sentence on why, not a rating per area, so the results would be grades Sparks makes up; the feedback summary, the next steps and "The reviews are in" already say where the concerns are, from what the reviewers wrote; and "Ready to implement: Needs validation" read as a verdict on the screen that says the team doesn't decide. Asking for a rating per area would add five questions to the one choice and one sentence a reviewer gives.
 5. **Recommended next steps:** what needs to happen next, from the concerns and opportunities raised: "Validate vehicle compatibility data coverage for older vehicles.", "Improve the experience when compatibility cannot be confirmed.", "Validate invoice recognition accuracy.", "Conduct real-customer testing before implementation."
 6. **The next step** ("The next step", above) and **Reviewers**, each team with its status or view.
 
 The panel scrolls on its own, as the idea's panel does.
 
-ℹ️ In the demo, the feedback summary, criteria and next steps are sample text; no AI service writes them.
+ℹ️ In the demo, the feedback summary and next steps are sample text; no AI service writes them.
 
 ### Send a reminder
 
@@ -375,7 +375,7 @@ The panel scrolls on its own, as the idea's panel does.
 
 ### Download report
 
-- Saves what Review status shows, as a text file named after the idea and the version ("fit-check-before-you-buy-review-status-v1.txt"): the idea, the version and date, the team assessment (summary and counts), and once there are any, the feedback summary (marked AI-generated, with how many assessments), the criteria and the next steps, then the line on what it doesn't decide.
+- Saves what Review status shows, as a text file named after the idea and the version ("fit-check-before-you-buy-review-status-v1.txt"): the idea, the version and date, the team assessment (summary and counts), and once there are any, the feedback summary (marked AI-generated, with how many assessments) and the next steps, then the line on what it doesn't decide.
 - In the demo it's made in the browser from what's on screen; no server is involved.
 - 🙋 **Open question:** is a text file enough, or does the report need a PDF or a shareable link?
 
@@ -551,7 +551,7 @@ How it shows in the plan, as built ("Where it stands" → Review, once Review op
 | Plan or Prototype not done | "Finish your plan and build a prototype before submitting for a decision", with a link to what's missing | Go to the missing step; invite reviewers meanwhile |
 | Published | ~~"Published · version 3" on the ~~right~~ left;~~ The team assessment card above the idea; "Published" in the header (Flat), which shows what went out, when and to whom | Keep working; read the teams' feedback; open Review status; send a reminder; ask for a decision |
 | Awaiting assessments | "Waiting for the team to assess your idea.", 0 of everyone asked, the whole bar pending; no results in Review status | Send a reminder; open Review status |
-| Assessments coming in | The summary, count, bar and legend as each one arrives; Review status's feedback summary, criteria and next steps | Send a reminder; read the results; download the report |
+| Assessments coming in | The summary, count, bar and legend as each one arrives; Review status's feedback summary and next steps | Send a reminder; read the results; download the report |
 | Assessments complete | A "Completed" summary, no reminder | Read the results; ask for a decision |
 | Update to publish | "Publish update" in the header, after a change since the version they see | Publish the update |
 | ~~Invitation drafted~~ | ~~The invitation, who will receive it, and whether the conversation is included~~ | ~~Edit it, send it, cancel~~ |

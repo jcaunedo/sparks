@@ -198,15 +198,29 @@ const iconSwapReducedVariants: Variants = {
 };
 
 /**
- * Bounce: a small icon hops twice, the second half as high, as something lands in what it opens (Sparks's "Library").
- * Once per change, never looping: start `"bounce"` from animation controls.
+ * Bounce: a small icon jumps as something lands in what it opens (Sparks's "Library"): it stretches tall on the way up
+ * (`motionScale.bounceStretch`), squashes as it lands (`bounceSquash`, from its bottom edge), then two smaller hops,
+ * `motionDistance.bounce` (12px), 5px and 2px, all within `motionDuration.deliberate` (600ms). Once per change, never looping: start
+ * `"bounce"` from animation controls.
  * - `bounceReducedVariants` — under reduced motion: a quick dip in opacity instead, so the feedback stays.
  */
+const bounceStretch = motionScale.bounceStretch;
+const bounceSquash = motionScale.bounceSquash;
+const bounceWide = 2 - bounceSquash;
+const bounceNarrow = 2 - bounceStretch;
 const bounceVariants: Variants = {
-  rest: { y: 0 },
+  rest: { y: 0, scaleX: 1, scaleY: 1, originY: 1 },
   bounce: {
-    y: [0, -motionDistance.bounce, 0, -motionDistance.bounce / 2, 0],
-    transition: { duration: motionDuration.deliberate, times: [0, 0.3, 0.6, 0.8, 1], ease: ["easeOut", "easeIn", "easeOut", "easeIn"] },
+    // A crouch, the jump (stretched), landing (squashed), then two smaller hops that settle.
+    y: [0, 0, -motionDistance.bounce, 0, -motionDistance.bounce * 0.4, 0, -motionDistance.bounce / 6, 0],
+    scaleY: [1, bounceSquash + 0.1, bounceStretch, bounceSquash, 1.05, 0.93, 1, 1],
+    scaleX: [1, bounceWide - 0.1, bounceNarrow, bounceWide, 0.97, 1.05, 1, 1],
+    originY: 1,
+    transition: {
+      duration: motionDuration.deliberate,
+      times: [0, 0.1, 0.32, 0.5, 0.64, 0.78, 0.9, 1],
+      ease: ["easeOut", "easeOut", "easeIn", "easeOut", "easeIn", "easeOut", "easeIn"],
+    },
   },
 };
 

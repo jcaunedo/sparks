@@ -1,9 +1,9 @@
 <!--
 Created: Nov 21, 2026
 Created by: Julio Caunedo
-Last updated: Nov 23, 2026
-Latest update: there's no button after the summary: it goes in the plan, and Sparks goes on to the next section by itself, in the same reply, after a zigzag divider; the summary ends with "Done. … is in your plan." To change it, she changes an answer with its pencil.
-Recent updates: the summary names the goal ("Goal:", "We'll know we've reached the goal by:", "checked against this goal"). The step "Validate" is now "Evaluate". After a correction, Sparks shows the updated summary before asking again, and it says "in your plan", not "in your blueprint".
+Last updated: Nov 28, 2026
+Latest update: the main measure's card ("Which result matters most?") names the measure only, without today's figure; the starting point shows on the target card and in the Success criteria. That keeps the question about the choice and stops the same figure showing three times in a row. Why: the figure doesn't help her choose between returns and repeat purchases, and she has just seen it in the brief.
+Recent updates: there's no button after the summary: it goes in the plan, and Sparks goes on to the next section by itself, after a zigzag divider; to change it, she changes an answer with its pencil. The summary names the goal ("Goal:", "We'll know we've reached the goal by:"), and the step "Validate" is now "Evaluate".
 Scope: the Define success part of Plan, the third of Plan's five parts: how Sparks turns the problem brief into a goal and measures, where starting points and targets come from, and the Success criteria it adds to the concept.
 Purpose: defines what "solved" means for a concept before any solution is explored, so directions are compared, evaluated and handed off against the same yardstick.
 -->
@@ -60,7 +60,7 @@ Sparks uses plain words, not the terms product teams use. The concept for review
 Sparks asks one question at a time, each on a clarification card with its answer drafted from the brief, as in Problem and Clarify. Dana sees the whole Success criteria card only at the end, for approval ("Finishing this part"). The order:
 
 1. **The goal:** "What will be different if this works?" Asked in the same reply that puts the brief in the concept, with no button in between ([sparks-plan-clarify.md](sparks-plan-clarify.md), "Finishing this part").
-2. **The main measure:** which result matters most, the one only she can answer. ~~Quick replies name the candidate measures ("Fewer 'doesn't fit' returns", "More repeat purchases"), and she can type her own.~~ Sparks recommends one, with its starting point, and says why in plain words; the other candidate is one quick reply away, and she can type her own. Her choice becomes the main measure; the others become other measures.
+2. **The main measure:** which result matters most, the one only she can answer. ~~Quick replies name the candidate measures ("Fewer 'doesn't fit' returns", "More repeat purchases"), and she can type her own.~~ ~~Sparks recommends one, with its starting point, and says why in plain words;~~ Sparks recommends one and says why in plain words; the card names the measure, without its starting point ("Starting points and targets"); the other candidate is one quick reply away, and she can type her own. Her choice becomes the main measure; the others become other measures.
 3. **The target and by when,** with the starting point from company knowledge.
 4. **What must not get worse.**
 
@@ -93,10 +93,11 @@ The second question, in the reply that takes the goal:
 >
 > I'd pick the returns. They're the biggest cost in the brief, and they show a change within weeks. Repeat purchases take months to move, so I'd watch them as another measure.
 >
-> [Clarification card] **Which result matters most?** Fewer online orders returned as "doesn't fit". Today: 18,400 in the last 90 days, 1 in 9 online returns. *Suggested by Sparks · from business performance*
+> [Clarification card] **Which result matters most?** Fewer online orders returned as "doesn't fit". ~~Today: 18,400 in the last 90 days, 1 in 9 online returns.~~ *Suggested by Sparks · from business performance*
 
 - **Quick replies:** "Yes, that's right", "Repeat purchases instead", "Not quite".
-- **"Repeat purchases instead"** puts the other measure on the card: "More repeat purchases from customers whose part didn't fit. No starting point yet: AutoParts Co. doesn't link returns to later purchases today." ("Starting points and targets": never a made-up figure.)
+- **"Repeat purchases instead"** puts the other measure on the card: "More repeat purchases from customers whose part didn't fit." ~~"No starting point yet: AutoParts Co. doesn't link returns to later purchases today."~~ That it has no starting point yet, and how to get one, is in the reply that takes her choice ("Starting points and targets": never a made-up figure).
+- ✅ **Resolved:** the main measure's card names the measure only, with its source, and no figures. Why: the question is a choice between two results, and the figure doesn't help her make it (the lead-in gives the reasons); she has already seen it in the brief, and it shows again on the target card, where it's used.
 - **"Not quite"** works as for the goal: her words replace Sparks's on the card.
 - **Sparks takes the answer** in one line, naming both measures: "Got it: fewer "doesn't fit" returns is the main measure, and repeat purchases another one." (or the other way round), or ~~"Thanks, I've updated the main measure."~~ after a correction, what changed and why it matters ("The goal" lists the lines).
 
@@ -156,6 +157,7 @@ Rules for the measures Sparks proposes:
 
 ## Starting points and targets
 
+- **Where a starting point shows:** on the card where it's used, not on every card about the measure. The main measure's card names the measure only; its starting point shows on the target card ("from 18,400 to about 13,800 every 90 days") and in the Success criteria. What must not get worse shows its starting point on its own card ("Today, 3.1% of visits to the site end in an order"), since it has no target card and it's the level to hold.
 - **Starting points come from data.** Sparks fills them in from company knowledge or Dana's personal knowledge, with the source. With no data, the measure says "No starting point yet", and Sparks suggests how to get one. It never makes one up.
 - **Targets are Dana's choice.** Sparks suggests one and says where it comes from: a previous experiment ("Customers who used last year's vehicle selector returned {percent} fewer parts as 'doesn't fit'"), the brief, or a plain guess. A target with no basis is labeled "Assumption", and Evaluate checks whether it's realistic.
 - **A target the data says is unlikely:** Sparks says so and shows why, and Dana decides ([sparks.md](sparks.md), "When the data and Dana disagree"). For "Wrong-part returns", any target of 40% or more for the returns (or "half"), typed or edited on the card, gets:

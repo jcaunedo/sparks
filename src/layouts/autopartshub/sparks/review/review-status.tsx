@@ -3,7 +3,6 @@ import { ArrowLeft, Download } from "lucide-react";
 import { motion, PresenceContext } from "motion/react";
 
 import { TeamAssessment, type TeamAssessmentAction } from "@/components/data-display/team-assessment";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/data-display/table";
 import { Typography } from "@/components/typography/typography";
 import { expandVariants, fadeVariants, motionDistance, revealVariants, scrollIntoViewSmoothly, standardTransition, useExpandClip, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -75,13 +74,12 @@ const assessmentSummaries: Record<AssessmentState, string> = {
 };
 
 /**
- * What the assessments add up to, written by Sparks from them (AI-generated): a synthesis, a result by area and what to
- * do next. In production it's derived from the assessments received; in the demo it's sample data.
+ * What the assessments add up to, written by Sparks from them (AI-generated): a synthesis and what to do next. No
+ * result by area: the assessment asks for a view and why, not a rating per area (prds/sparks-review.md, "Review status").
+ * In production it's derived from the assessments received; in the demo it's sample data.
  */
 type ReviewFeedback = {
 	summary: string;
-	/** One row per area assessed: "Problem is worth solving" → "Strong support". Not the overall decision. */
-	criteria: { area: string; result: string }[];
 	nextSteps: string[];
 };
 
@@ -194,9 +192,6 @@ function reviewReport({
 			"Feedback summary",
 			feedback.summary,
 			`AI-generated · Based on ${counts.received} ${counts.received === 1 ? "assessment" : "assessments"}`,
-			"",
-			"Assessment criteria",
-			...feedback.criteria.map((row) => `- ${row.area}: ${row.result}`),
 			"",
 			"Recommended next steps",
 			...feedback.nextSteps.map((step) => `- ${step}`),
@@ -419,25 +414,6 @@ function ReviewStatusPanel({
 										AI-generated · Based on {counts.received} {counts.received === 1 ? "assessment" : "assessments"}
 									</p>
 								</section>
-								<StatusSection title='Assessment criteria'>
-									<Table className='text-base text-foreground'>
-										<TableHeader>
-											<TableRow className='hover:bg-transparent'>
-												<TableHead className='h-auto w-1/2 px-2 py-1.5 text-base font-semibold'>Area</TableHead>
-												<TableHead className='h-auto px-2 py-1.5 text-base font-semibold'>Result</TableHead>
-											</TableRow>
-										</TableHeader>
-										{/* A line under every row, the last one too (sparks.ds 135:2423). */}
-										<TableBody className='[&_tr:last-child]:border-b'>
-											{results.criteria.map((row) => (
-												<TableRow key={row.area} className='hover:bg-transparent'>
-													<TableCell className='px-2 py-1.5 whitespace-normal'>{row.area}</TableCell>
-													<TableCell className='px-2 py-1.5 whitespace-normal'>{row.result}</TableCell>
-												</TableRow>
-											))}
-										</TableBody>
-									</Table>
-								</StatusSection>
 								<StatusSection title='Recommended next steps'>
 									<ul className='flex list-disc flex-col gap-1 ps-5 text-base text-foreground'>
 										{results.nextSteps.map((step) => (
@@ -449,7 +425,7 @@ function ReviewStatusPanel({
 						) : (
 							// Nothing to sum up before the first assessment: no results, no made-up summary.
 							<p className='text-base text-muted-foreground'>
-								The feedback summary, the results by area and the next steps show here once the first assessment is in.
+								The feedback summary and the next steps show here once the first assessment is in.
 							</p>
 						)}
 						{/* Review's next step and the teams reviewing, moved here from the idea's panel. */}

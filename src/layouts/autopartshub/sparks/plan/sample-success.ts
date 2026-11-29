@@ -28,19 +28,23 @@ export const sampleSuccessGoalSuggestion: SparksSuggestion = {
 export type SuccessAnswer = "yes" | "alternative" | "typed";
 
 /**
- * The second question: the main measure, the one result that says whether it worked. Sparks recommends the returns,
- * with today's figure; repeat purchases are the other candidate, one quick reply away.
+ * The second question: the main measure, the one result that says whether it worked. Sparks recommends the returns;
+ * repeat purchases are the other candidate, one quick reply away. The card names the measure only: today's figure is
+ * already in the brief, and shows on the target card, where the target is set from it
+ * (prds/sparks-plan-define-success.md, "Starting points and targets").
  */
 export const sampleSuccessMeasureSuggestion: SparksSuggestion = {
 	part: "success-measure",
 	question: "Which result matters most?",
-	text: "Fewer online orders returned as \"doesn't fit\". Today: 18,400 in the last 90 days, 1 in 9 online returns.",
+	text: "Fewer online orders returned as \"doesn't fit\".",
 	basis: "Business performance",
 };
 
-/** The other candidate, if she picks it: nothing links returns to later purchases today, so it has no starting point. */
-export const sampleSuccessRepeatMeasure =
-	"More repeat purchases from customers whose part didn't fit. No starting point yet: AutoParts Co. doesn't link returns to later purchases today.";
+/**
+ * The other candidate, if she picks it. It has no starting point (nothing links returns to later purchases today):
+ * Sparks says so in the reply that takes her choice, not on the card.
+ */
+export const sampleSuccessRepeatMeasure = "More repeat purchases from customers whose part didn't fit.";
 
 /** The answers to the main measure: Sparks's pick, the other candidate, or something else. */
 export const sampleSuccessMeasureReplies = ["Yes, that's right", "Repeat purchases instead", "Not quite"];

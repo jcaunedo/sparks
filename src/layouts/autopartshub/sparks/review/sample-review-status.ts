@@ -12,13 +12,6 @@ export const sampleAssessmentStepMs = 2500;
 export const sampleReviewFeedback: ReviewFeedback = {
 	summary:
 		"The assessments received so far support reducing wrong-part returns and show value in the proposed vehicle compatibility experience. Key concerns include the availability and accuracy of compatibility data for older vehicles, invoice recognition reliability, and the experience when vehicle compatibility cannot be confirmed. Further validation is recommended before implementation.",
-	criteria: [
-		{ area: "Problem is worth solving", result: "Strong support" },
-		{ area: "Proposed direction", result: "Support" },
-		{ area: "Business value", result: "Strong support" },
-		{ area: "Technical feasibility", result: "Mixed" },
-		{ area: "Ready to implement", result: "Needs validation" },
-	],
 	nextSteps: [
 		"Validate vehicle compatibility data coverage for older vehicles.",
 		"Improve the experience when compatibility cannot be confirmed.",
