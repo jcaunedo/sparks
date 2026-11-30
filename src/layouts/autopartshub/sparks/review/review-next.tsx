@@ -342,12 +342,8 @@ function ReviewNextStep({ next, className }: { next: ReviewNext; className?: str
 					</>
 				);
 			case "waiting":
-				return (
-					<>
-						<Title>Sent to {next.owner}</Title>
-						<p className='text-base text-foreground'>With the idea, the team's assessments and your recommendation. The decision shows here as soon as there's one.</p>
-					</>
-				);
+				// No section of its own: the alert on the card says who it went to, when, and that the decision shows there.
+				return null;
 			case "decided":
 				return (
 					<>
@@ -541,7 +537,8 @@ function ReviewNextOnCard({
 			case "reviews":
 				// Both ways on: Sparks's changes ("See what Sparks would change", a link that opens and closes them, below) or
 				// straight on ("Submit for approval", below it). Who it goes to is in the dialog's "Send to".
-				return { text: "All assessments are complete. Address the suggested changes or submit the idea as is for approval.", actions: [] };
+				// The fact, semibold; what she can do, on a second line (14px, regular).
+				return { text: "All assessments are complete.", note: "Address the suggested changes or submit the idea as is for approval.", actions: [] };
 			case "ask":
 				return {
 					text: `Ready when you are: Sparks drafts your recommendation for ${next.owner}.`,
@@ -591,8 +588,9 @@ function ReviewNextOnCard({
 	})();
 	if (!content) return null;
 	// Submitted: an info alert (InlineAlert, as Review's "Evaluate was skipped" warning), blue as the header's "Waiting for
-	// a decision" badge (`idea-status.tsx`): who it went to and when, with
-	// "Send a reminder"; once she's sent one, when, under it (12px muted, 8px below, as the team assessment's).
+	// a decision" badge (`idea-status.tsx`): who it went to and when, with "Send a reminder"; under it (14px muted, 8px
+	// below), that the decision will show here; once she's sent a reminder, when, after that (12px muted, as the team
+	// assessment's).
 	if (next.kind === "waiting")
 		return (
 			<div data-slot='review-next-on-card' className='flex flex-col gap-2'>
@@ -606,6 +604,8 @@ function ReviewNextOnCard({
 					) : null}
 					.
 				</InlineAlert>
+				{/* Under the alert, not in it: the alert is what happened; this is what comes next. */}
+				<p className='text-sm text-muted-foreground'>The decision shows here as soon as there's one.</p>
 				{next.remindedAt ? (
 					<p className='text-xs text-muted-foreground' role='status'>
 						Reminder sent on <time dateTime={next.remindedAt}>{publishedFormat.format(new Date(next.remindedAt))}</time>
@@ -615,20 +615,23 @@ function ReviewNextOnCard({
 		);
 	return (
 		<div data-slot='review-next-on-card' className='flex flex-col gap-3'>
-			{/* With the reviews in, the line is semibold and the link that opens Sparks's changes sits 4px under it, as one
-			    unit (the column's 12px taken back). */}
-			<div role='status' aria-label='Next step' className='flex flex-col gap-1'>
+			{/* With the reviews in, the line is semibold, what she can do is under it (14px, regular), and the link that opens
+			    Sparks's changes sits 4px under that, as one unit (the column's 12px taken back). */}
+			{/* With the reviews in, the two lines touch (no gap): one statement and its detail. */}
+			<div role='status' aria-label='Next step' className={cn("flex flex-col", next.kind === "reviews" ? "gap-0" : "gap-1")}>
 				<p
 					className={cn(
 						content.lead ? "flex items-start gap-2 text-lg text-foreground-prominent" : content.muted ? "text-sm text-muted-foreground" : "text-base text-foreground",
-						next.kind === "reviews" && "-mb-2 font-semibold",
+						next.kind === "reviews" && "font-semibold",
 					)}
 				>
 					{/* The icon centered on the first 28px line. */}
 					{content.icon ? <span className='flex h-7 items-center'>{content.icon}</span> : null}
 					<span>{content.text}</span>
 				</p>
-				{content.note ? <p className='text-sm text-muted-foreground'>{content.note}</p> : null}
+				{content.note ? (
+				<p className={cn("text-sm", next.kind === "reviews" ? "-mb-2 font-normal text-foreground" : "text-muted-foreground")}>{content.note}</p>
+			) : null}
 			</div>
 			{content.actions.length ? (
 				<div className='flex flex-wrap gap-2'>

@@ -74,6 +74,8 @@ const expert = (id: string, label: string, focus: string, notes: [string, string
 /** "Flag often-returned parts": it raises the fit question without answering it, and falls short of the target. */
 function flagReturns(changes: FitCheckChanges): EvaluationBody {
 	const reminder = Boolean(changes.flagReminder);
+	// The fit list open under the flag (finding 1's fix): customers check their vehicle where the flag raises it.
+	const fitList = Boolean(changes.fitListOpen);
 	const range = reminder ? "7–14%" : "5–12%";
 	const firstTry = reminder ? 4 : 3;
 	return {
@@ -119,9 +121,8 @@ function flagReturns(changes: FitCheckChanges): EvaluationBody {
 				where: "Search results and the part page",
 				severity: "Negative impact",
 				method: "AI simulation, 2 of 6 customer scenarios",
-				fix: 'Show whether it fits the saved vehicle instead. That\'s another direction, "Fit check before you buy", built as another path beside this one.',
-				direction: { id: "fit-check", name: "Fit check before you buy" },
-				status: "open",
+				fix: "Open the fit list right under the flag, so customers check their vehicle without a tap.",
+				status: fitList ? "fixed" : "open",
 			},
 			{
 				id: "flag-quality",
@@ -148,8 +149,10 @@ function flagReturns(changes: FitCheckChanges): EvaluationBody {
 				audience: "Customer",
 				situation: "A do-it-yourself customer searches for an oil filter for a 2015 Ford F-150 on a phone.",
 				task: "Buy a filter that fits.",
-				outcome: "struggled",
-				summary: "Saw the flag on the FL-400S, but still couldn't tell whether it fits a 2015 F-150, and bought it anyway.",
+				outcome: fitList ? "done" : "struggled",
+				summary: fitList
+					? "Saw the flag on the FL-400S, read the fit list right under it, saw it doesn't fit a 2015 F-150, and picked another filter."
+					: "Saw the flag on the FL-400S, but still couldn't tell whether it fits a 2015 F-150, and bought it anyway.",
 				findings: ["flag-no-answer"],
 				steps: [
 					{ screen: "Search results", evaluation: "The flag says the part comes back a lot; it doesn't say for which vehicles." },
@@ -182,8 +185,8 @@ function flagReturns(changes: FitCheckChanges): EvaluationBody {
 				audience: "Customer",
 				situation: "A customer in a hurry adds a part to the cart without reading much, on a phone.",
 				task: "Buy the right part without slowing down.",
-				outcome: "struggled",
-				summary: "Didn't read the flag and bought the wrong filter.",
+				outcome: fitList ? "done" : "struggled",
+				summary: fitList ? "Skipped the flag, but the fit list right under it didn't name her truck, so she picked another filter." : "Didn't read the flag and bought the wrong filter.",
 				findings: ["flag-no-answer"],
 				steps: [{ screen: "Search results", evaluation: "A label that asks for a check is easy to skip when moving fast." }],
 			},

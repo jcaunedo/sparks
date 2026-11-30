@@ -71,6 +71,18 @@ export const samplePublishedConcept: ConceptForReview = sampleConceptForReview({
 	evaluation: sampleEvaluation({}, samplePublishedVersion),
 });
 
+/** The other path she shared with it: "Flag often-returned parts", version 1 (prds/sparks-review.md, "What reviewers see and do"). */
+const flagDirection = sampleDirections.find((d) => d.id === "flag-returns") ?? sampleDirectionFitCheck;
+export const samplePublishedFlagVersion = 1;
+export const samplePublishedFlagConcept: ConceptForReview = sampleConceptForReview({
+	changes: {},
+	version: samplePublishedFlagVersion,
+	chosen: sampleChosenFrom(flagDirection, sampleDirections, `${sampleSuccessSuggestedTarget}% fewer "doesn't fit" returns within 3 months of launch.`),
+	direction: flagDirection,
+	recommended: sampleRecommended(sampleDirections),
+	evaluation: sampleEvaluation({}, samplePublishedFlagVersion, undefined, "flag-returns"),
+});
+
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
 /**

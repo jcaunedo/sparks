@@ -392,7 +392,7 @@ export function sampleReviewBuildProgress(titles: readonly string[], skipped: bo
 	};
 }
 
-/** "Go to Review instead", in Prototype: Sparks's answer there (Review has no conversation). */
+/** "No, go to Review instead", in Prototype: Sparks's answer there (Review has no conversation). */
 export const sampleReviewStartedReply: SparksReply = {
 	id: "review-started",
 	from: "sparks",

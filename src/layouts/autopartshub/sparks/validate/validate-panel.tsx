@@ -1,10 +1,11 @@
 import * as React from "react";
-import { Check, ChevronDown, CircleCheck, CircleDashed, CircleX, Play, Square, TriangleAlert, WandSparkles } from "lucide-react";
+import { Check, ChevronDown, CircleDashed, Play, Square, WandSparkles } from "lucide-react";
 import { motion } from "motion/react";
 
 import { ActivityFeed } from "@/components/chat/activity-feed";
 import { Badge } from "@/components/data-display/badge";
 import { Button } from "@/components/buttons/button";
+import { CircleCheckSolid, CircleXSolid } from "@/components/overlays/comment-thread";
 import { Typography } from "@/components/typography/typography";
 import { fadeVariants, revealVariants, scrollIntoViewSmoothly, useMotionPreference } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -66,11 +67,8 @@ type EvaluationFinding = {
 	fix?: string;
 	/** The prototype can make the fix: "Fix in the prototype" offers it. */
 	fixable?: boolean;
-	/**
-	 * The suggestion is another direction (the flag can't say whether a part fits; the fit check does): "Fix in the
-	 * prototype" too, where Sparks's plan is to build it as another path, beside this one (or open it once it's built).
-	 */
-	direction?: { id: string; name: string };
+	/** What the fix changed and why it works, a sentence or two: shown once it's fixed ("What changed: …"). */
+	fixSummary?: string;
 	status: "open" | "fixed";
 	/** Where it happens on the prototype: its numbered marker sits there. Without it (the data, every screen), no marker. */
 	at?: PrototypeStop;
@@ -122,7 +120,7 @@ type ValidatePanelProps = {
 	done?: number;
 	/** Sparks has started trying the scenarios; before that (getting ready), only the progress shows. */
 	begun?: boolean;
-	/** Everything is done, the conclusions too: the full results show, the read first. */
+	/** Everything is done, the conclusions too: the full results show, the findings first, then the read. */
 	finished?: boolean;
 	/** The run was stopped: what's done stays, marked "Stopped before finishing". */
 	stopped?: boolean;
@@ -194,9 +192,8 @@ function FindingNumber({ number, severity, fixed, placed }: { number: number; se
 
 /**
  * A finding's suggested fix, the same on the finding and on a scenario that ran into it: "Suggested fix: …" with "Fix in
- * the prototype" when Sparks can take it on there (a change to the prototype, or another direction built as another
- * path: either way, its plan in Prototype's conversation, for her to decide), "Suggestion: …" alone when it needs a
- * decision first. Fixed since the run (`fixed`): only the way back to its fix.
+ * the prototype" when the prototype can make it (its plan in Prototype's conversation, for her to decide), "Suggestion:
+ * …" alone when it needs a decision first. Fixed since the run (`fixed`): only the way back to its fix.
  */
 function FindingFix({
 	finding,
@@ -210,7 +207,7 @@ function FindingFix({
 	className?: string;
 }) {
 	if (!finding.fix || (fixed && !onFix)) return null;
-	const canFix = finding.fixable || Boolean(finding.direction);
+	const canFix = Boolean(finding.fixable);
 	return (
 		<div className={cn("flex flex-col items-start gap-2", className)}>
 			{fixed ? null : (
@@ -290,9 +287,10 @@ function ScenarioRow({
 		status !== "done" ? (
 			<CircleDashed aria-hidden className='size-4 animate-spin text-muted-foreground motion-reduce:animate-none' />
 		) : scenario.outcome === "done" ? (
-			<CircleCheck aria-hidden className='size-4 text-success' />
+			// Solid (sparks.ds circle-check / circle-x, Style=Solid), as the decision's check on Review's card.
+			<CircleCheckSolid className='size-4 text-success' />
 		) : (
-			<CircleX aria-hidden className='size-4 text-destructive' />
+			<CircleXSolid className='size-4 text-destructive' />
 		);
 	return (
 		<motion.li variants={prefersReducedMotion ? fadeVariants : revealVariants} initial={arriving ? "initial" : false} animate='animate' className='flex flex-col gap-1 py-3 first:pt-0 last:pb-0'>
@@ -547,6 +545,12 @@ function ValidatePanel({
 										<FixedSinceBadge version={fixedLater} />
 									) : null}
 								</span>
+								{/* Fixed: what changed and why it works, in Sparks's words when it made it (14px). */}
+								{fixed && finding.fixSummary ? (
+									<span className='text-sm text-foreground'>
+										<span className='font-medium'>What changed:</span> {finding.fixSummary}
+									</span>
+								) : null}
 							</span>
 						</>
 					);
@@ -710,15 +714,14 @@ function ValidatePanel({
 				onKeyDown={stopFollowing}
 				className='scrollbar-subtle mx-5 mb-6 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-[12px] bg-background p-8'
 			>
-				{/* Sections one under the other, a line between each, 24px on either side of it. */}
-				<div className='flex flex-col divide-y divide-border [&>*]:py-6 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0'>
-					<div className='flex flex-col gap-3'>
+				{/* The run's progress and its notes, then the sections one under the other (a line between each, 24px on either
+				    side of it); no line under the progress: done, "Evaluated in 22s" leads the first section, 24px above it. That
+				    it's an AI evaluation, not people, is under the strip ("{n} AI agents, simulated: not real people.") and in
+				    each result's method. */}
+				<div className='flex flex-col gap-6'>
+					<div className='flex flex-col gap-3 empty:hidden'>
 						{/* The run's progress, the same as while a prototype is built: done, it folds to "Evaluated in 22s". */}
 						{progress ? <ActivityFeed {...progress} /> : null}
-						<span className='flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground'>
-							<TriangleAlert aria-hidden className='size-3.5' />
-							AI evaluation of prototype version {evaluation.version}: simulated scenarios and data checks, not testing with real people.
-						</span>
 						{changedSince ? (
 							<p role='status' className='rounded-lg border border-border-defined px-3 py-2 text-sm text-foreground'>
 								<span className='font-medium'>The prototype changed since this run.</span> It's version {currentVersion} now: run it again to check the changes.
@@ -734,10 +737,12 @@ function ValidatePanel({
 							animate='animate'
 							className='flex flex-col divide-y divide-border [&>*]:py-6 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0'
 						>
+							{/* Findings first: what she acts on ("Fix in the prototype", "Fix all") and checks after each run; then
+							    Sparks's read of the run, and the evidence (prds/sparks-validate.md, "The results"). */}
+							<div ref={findingsRef}>{findings}</div>
 							{read}
 							{hypothesis}
 							{measures}
-							<div ref={findingsRef}>{findings}</div>
 							{scenarios}
 							{experts}
 							{assumptions}

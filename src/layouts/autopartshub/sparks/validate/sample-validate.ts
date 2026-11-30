@@ -1,6 +1,7 @@
 import type { SparksReply } from "../workspace/workspace";
 import type { FitCheckChanges } from "../prototype/fit-check-prototype";
 import { otherEvaluations } from "./sample-evaluations";
+import { sampleFixWhy } from "../prototype/sample-fix";
 import type { Evaluation, EvaluationExpert, EvaluationFinding, EvaluationScenario, PrototypeStop } from "./validate-panel";
 
 /*
@@ -233,6 +234,7 @@ function findingsFor(changes: FitCheckChanges): EvaluationFinding[] {
 export const sampleFixes: Record<string, { changes: FitCheckChanges; summary: string; version: string }> = {
 	"fit-below-price": { changes: { fitAbovePrice: true }, summary: "the fit message is right under the part's name, above the price", version: "Fit message above the price" },
 	"unsure-dead-end": { changes: { unsureHelp: true }, summary: '"We\'re not sure this fits" offers "See the fit list" and "Ask a store"', version: "A next step when the fit isn't known" },
+	"flag-no-answer": { changes: { fitListOpen: true }, summary: "the fit list is open right under the flag, on the part's page", version: "Fit list open under the flag" },
 	"flag-quality": { changes: { flagReminder: true }, summary: 'the flag reads "Check the fit first", as a reminder, not a warning', version: "Flag worded as a reminder" },
 	"checkout-late": { changes: { cartCheck: true }, summary: "the fit is checked as parts go in the cart, so checkout has no surprises", version: "Fit checked in the cart" },
 	"checkout-one-vehicle": { changes: { otherVehicle: true }, summary: 'checkout offers "Another vehicle", with its year, make and model', version: "Another vehicle at checkout" },
@@ -325,13 +327,21 @@ export function sampleEvaluation(changes: FitCheckChanges, version: number, prev
 	return withStops(evaluationFor(changes, version, previous, directionId), directionId);
 }
 
+/** What a fix changed, then why it works ("The fit message is right under the part's name, above the price. People in a hurry…"). */
+function fixDescription(findingId: string) {
+	const fix = sampleFixes[findingId];
+	if (!fix) return undefined;
+	const why = sampleFixWhy(findingId);
+	return `${fix.summary.charAt(0).toUpperCase()}${fix.summary.slice(1)}.${why ? ` ${why}` : ""}`;
+}
+
 function evaluationFor(changes: FitCheckChanges, version: number, previous: Evaluation | undefined, directionId: string): Evaluation {
 	const other = otherEvaluations[directionId];
 	if (other) {
 		// Another direction: its own evaluation, plus what every run adds.
 		const body = other(changes);
 		const findings = [
-			...body.findings.map((f) => ({ ...f, fixable: f.id in sampleFixes })),
+			...body.findings.map((f) => ({ ...f, fixable: f.id in sampleFixes, fixSummary: fixDescription(f.id) })),
 			...(changes.lightText
 				? [{ id: "light-text", title: "Light gray secondary text fails the contrast standard", where: "Every screen", severity: "Negative impact" as const, method: "Design system", fix: "Use the design system's muted gray, which passes.", fixable: true, status: "open" as const }]
 				: []),
@@ -339,7 +349,7 @@ function evaluationFor(changes: FitCheckChanges, version: number, previous: Eval
 		return { ...body, findings, version, checks, sinceLast: sinceLastFor(previous, findings, body.measures[0].estimate) };
 	}
 	const scenarios = scenariosFor(changes);
-	const findings = findingsFor(changes).map((f) => ({ ...f, fixable: Boolean(f.fix) }));
+	const findings = findingsFor(changes).map((f) => ({ ...f, fixable: Boolean(f.fix), fixSummary: fixDescription(f.id) }));
 	const customer = scenarios.filter((s) => s.audience === "Customer" && !s.access);
 	const firstTry = customer.filter((s) => s.outcome === "done").length;
 	const fixedCount = [changes.fitAbovePrice, changes.unsureHelp].filter(Boolean).length;

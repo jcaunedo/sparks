@@ -24,6 +24,8 @@ import {
 	samplePublishedAt,
 	samplePublishedBy,
 	samplePublishedConcept,
+	samplePublishedFlagConcept,
+	samplePublishedFlagVersion,
 	samplePublishedIdeaComments,
 	samplePublishedInvitation,
 	samplePublishedPrototypeComments,
@@ -35,6 +37,7 @@ import {
 } from "./sample-published";
 
 const fitCheck = directionPrototypes["fit-check"];
+const flag = directionPrototypes["flag-returns"];
 
 /** The page with its comments and the reviewer's view kept in state, so it can be used. */
 function PublishedIdeaPrototype(props: Omit<PublishedIdeaProps, "onPrototypeCommentsChange" | "onIdeaCommentsChange" | "onViewChange">) {
@@ -114,6 +117,27 @@ type Story = StoryObj<typeof meta>;
  * (Priya, Lucas, Marcus, Ana, Nina), so the demo shows each one sees only their own. Not in Figma yet.
  */
 export const Default: Story = {
+	// Both paths Dana built, shared together: "Fit check before you buy" (the one in Review) and "Flag often-returned
+	// parts". The idea's name, and "Path" in "Your assessment", switch between them.
+	args: {
+		pathId: "fit-check",
+		otherPaths: [
+			{
+				id: "flag-returns",
+				label: "Flag often-returned parts",
+				version: samplePublishedFlagVersion,
+				publishedAt: samplePublishedAt,
+				concept: samplePublishedFlagConcept,
+				prototype: {
+					label: "Flag often-returned parts",
+					audiences: flag.audiences,
+					screens: flag.screens.length,
+					screenList: flag.screens.map((name, view) => ({ name, audience: screenAudience(flag, view).id })),
+					render: (audience, screen, part) => flag.render({ data: sampleFitCheck, audience, changes: {}, openOn: screen, openPart: part }),
+				},
+			},
+		],
+	},
 	// A different reviewer each time the page loads: their name and photo, and only their comments.
 	render: (args) => {
 		const { user, reviewer } = reviewerForThisLoad();

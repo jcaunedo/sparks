@@ -139,18 +139,15 @@ import {
 	sampleVersionNames,
 } from "../prototype/sample-prototype";
 import {
-	sampleDirectionOpenedReply,
 	sampleFixAgainReply,
-	sampleFixDirectionPlanReply,
-	sampleFixDirectionStage,
 	sampleFixFollowUps,
 	sampleFixMadeReply,
 	sampleFixMessage,
 	sampleFixNext,
 	sampleFixPlanReply,
 	sampleFixStage,
-	sampleTryDirection,
 	sampleMakeTheChange,
+	sampleYesMakeIt,
 	sampleFixAll,
 	sampleFixAllMadeReply,
 	sampleFixAllMessage,
@@ -784,10 +781,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 	const startFix = (id: string, shown?: string): SparksMessage[] => {
 		const finding = findingToFix(id);
 		const fix = sampleFixes[id];
-		// A fix that's another direction: Sparks's plan is to build it as another path (or open it, once built).
-		const other = lastRun?.evaluation.findings.find((f) => f.id === id)?.direction;
-		const picked = other && sampleDirections.find((d) => d.id === other.id);
-		if (!finding || (!fix && !picked)) return [];
+		if (!finding || !fix) return [];
 		const { at } = finding;
 		setOpenAt(at && { path: chosenId, key: Date.now(), ...at, label: at.part && sampleFitCheck.parts.find((p) => p.id === at.part)?.name });
 		setPointing(false);
@@ -797,11 +791,6 @@ function WorkspacePrototype(props: PrototypeProps) {
 		selectFinding(id);
 		setStep("prototype");
 		const fixedIn = fixedSince[id];
-		if (!fix && picked)
-			return [
-				{ id: `u${++nextId}`, from: "user", text: shown ?? sampleFixMessage(finding, false) },
-				withNewId(sampleFixDirectionPlanReply(finding, picked, pathLabel(chosenId), paths.includes(picked.id))),
-			];
 		return [
 			{ id: `u${++nextId}`, from: "user", text: shown ?? sampleFixMessage(finding, Boolean(fixedIn)) },
 			withNewId(
@@ -811,21 +800,6 @@ function WorkspacePrototype(props: PrototypeProps) {
 			),
 		];
 	};
-	// A path built to fix a finding on another one ("Fix in the prototype" on a finding whose fix is another direction):
-	// once it's built, "Fix finding {n} next" offers the next finding the prototype can fix on the path it came from.
-	const [fixAfterBuild, setFixAfterBuild] = React.useState<{ built: string; path: string; findingId: string; number: number }>();
-	// "Fix finding {n} next" from there: back to that path first, then its plan, once it's the one shown.
-	const [pendingFix, setPendingFix] = React.useState<{ path: string; findingId: string; shown: string }>();
-	React.useEffect(() => {
-		if (!pendingFix || chosenId !== pendingFix.path) return;
-		// Sparks says it's back on that path, so the switch at the top of the prototype isn't a surprise.
-		const back = `Back on "${pathLabel(pendingFix.path)}". `;
-		const started = startFix(pendingFix.findingId, pendingFix.shown).map((m) =>
-			m.from === "sparks" ? { ...m, parts: m.parts.map((p, i) => (i === 0 && p.kind === "text" ? { ...p, text: back + p.text } : p)) } : m,
-		);
-		setPendingFix(undefined);
-		setMessages((current) => [...current, ...started]);
-	}, [pendingFix, chosenId]);
 	// "Fix all" (prds/sparks-validate.md, "Fixing and running again"): every open finding the prototype can fix, not fixed
 	// since the run; the open ones it can't fix are named as left out.
 	const findingsToFixAll = () =>
@@ -1097,7 +1071,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 		setPointing(false);
 		setPointedAt(undefined);
 		enterReview(skipped);
-		// The same as "Go to Review instead": it's still the last question in Prototype.
+		// The same as "No, go to Review instead": it's still the last question in Prototype.
 		if (skipped && fromPrototype)
 			setMessages((list) => [
 				...list,
@@ -1736,12 +1710,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 					return { ...m, parts };
 				});
 				if (now < total) return updated;
-				const ready = samplePrototypeReadyReply(
-					sampleDirections.find((d) => d.id === buildId) ?? sampleDirectionFitCheck,
-					(directionPrototypes[buildId] ?? directionPrototypes["fit-check"]).contents,
-					paths.length > 1,
-					fixAfterBuild?.built === buildId ? { number: fixAfterBuild.number, path: pathLabel(fixAfterBuild.path) } : undefined,
-				);
+				const ready = samplePrototypeReadyReply(sampleDirections.find((d) => d.id === buildId) ?? sampleDirectionFitCheck, paths.length > 1);
 				return withMore(updated, latest, ready);
 			});
 		}, sampleBuildStepMs(buildScreens, currentBuildStep));
@@ -1907,36 +1876,9 @@ function WorkspacePrototype(props: PrototypeProps) {
 			const fixAll = Boolean(fixing && !fixing.made && text === sampleFixAll);
 			const followUps = fixing && fixAll ? sampleFixFollowUps(fixing.findingId, changes) : followUp ? [followUp] : [];
 			const goesWithPlan = Boolean(
-				fixing && !fixing.made && (text === sampleMakeTheChange || fixAll || (text.trim() && yesPattern.test(text)) || followUp),
+				fixing && !fixing.made && (text === sampleMakeTheChange || text === sampleYesMakeIt || fixAll || (text.trim() && yesPattern.test(text)) || followUp),
 			);
 			const nextNumber = fixing && nextToFix(fixing.findingId);
-			// A finding whose fix is another direction: going with the plan builds it as another path (or opens it, once built).
-			const directionFinding = sampleFixDirectionStage(askId);
-			const otherDirection = directionFinding && lastRun?.evaluation.findings.find((f) => f.id === directionFinding)?.direction;
-			const picked = otherDirection && sampleDirections.find((d) => d.id === otherDirection.id);
-			if (!pointedAt && picked && answeringAsk && (text === sampleTryDirection(picked.name, paths.includes(picked.id)) || (text.trim() && yesPattern.test(text)))) {
-				if (paths.includes(picked.id)) {
-					setActivePath(picked.id);
-					setMessages([...next, withNewId(sampleDirectionOpenedReply(picked.name, pathLabel(chosenId)))]);
-				} else {
-					// Built, it offers the next finding to fix here, on this path.
-					const number = nextToFix(directionFinding);
-					const findingId = number ? lastRun!.evaluation.findings[number - 1].id : undefined;
-					setFixAfterBuild(number && findingId ? { built: picked.id, path: chosenId, findingId, number } : undefined);
-					setMessages([...next, withNewId(samplePrototypeBuildingReply(picked.id, screensOf(picked.id), 0, isNewApp(messages)))]);
-					startPath(picked.id);
-				}
-				props.onSend?.(text);
-				return;
-			}
-			// "Fix finding {n} next" once that path is built: back to the path the finding is on, and its plan.
-			if (!pointedAt && fixAfterBuild?.built === chosenId && lastAsk?.quickReplies?.includes(text) && text === sampleFixNext(fixAfterBuild.number)) {
-				setActivePath(fixAfterBuild.path);
-				setPendingFix({ path: fixAfterBuild.path, findingId: fixAfterBuild.findingId, shown: text });
-				setFixAfterBuild(undefined);
-				props.onSend?.(text);
-				return;
-			}
 			if (!pointedAt && nextNumber && text === sampleFixNext(nextNumber)) {
 				setMessages([...messages, ...startFix(lastRun!.evaluation.findings[nextNumber - 1].id, text)]);
 				props.onSend?.(text);
@@ -1997,7 +1939,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 			} else if (builtAll && text === "Yes, evaluate it") {
 				// Evaluate opens and the run starts there; Sparks's answer stays in Prototype.
 				reply = evaluateFrom("prototype");
-			} else if (builtAll && text === "Go to Review instead") {
+			} else if (builtAll && text === "No, go to Review instead") {
 				enterReview(true);
 				reply = { ...sampleReviewStartedReply, step: "prototype" };
 			} else if (builtAll && samplePrototypeReadyReplies.includes(text)) {
@@ -2027,7 +1969,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 												? sampleShareReply
 												: sampleChangeUnknownReplyFor(chosenId);
 				// Not something Sparks can do here: the plan (or the follow-ups) still waits for her.
-				if (intent.kind === "unknown" && (fixing || fixAllPlan || directionFinding)) reply = { ...reply, id: askId.replace(/-\d+$/, ""), quickReplies: lastAsk?.quickReplies };
+				if (intent.kind === "unknown" && (fixing || fixAllPlan)) reply = { ...reply, id: askId.replace(/-\d+$/, ""), quickReplies: lastAsk?.quickReplies };
 			}
 			next = [...next, withNewId(withTeamsNote(reply))];
 		} else if (!messages.some((m) => m.from === "sparks" && m.id.startsWith("problem-statement"))) {
@@ -2600,6 +2542,8 @@ function WorkspacePrototype(props: PrototypeProps) {
 							}}
 							// In the idea once it's sent; before, it's hers to edit in the next step.
 							recommendation={review.submitted ? review.recommendation : undefined}
+							// Each publish (and update) brings the panel back to the top, to the team assessment.
+							publishedAt={review.publishedAt}
 							// Published: the team assessment above the idea, except while Review status shows it on the right.
 							assessment={
 								review.published !== undefined && (!reviewStatusOpen || reviewStatusLeaving) ? (
@@ -3232,7 +3176,7 @@ export const PrototypeBuilding: Story = {
 };
 
 /**
- * The prototype built: Sparks's introduction and "Ready for me to put it through its paces?". Plan got there the usual
+ * The prototype built: Sparks's introduction and "Ready to test it?". Plan got there the usual
  * way, "Generate prototype" on Sparks's pick, so its conversation ends at the directions; her message and Sparks's
  * progress are Prototype's. Not in Figma yet.
  */
@@ -3247,7 +3191,7 @@ export const PrototypeReady: Story = {
 			{
 				...goOn(
 					samplePrototypeBuildingReply("fit-check", fitCheckScreens, sampleBuildSteps(fitCheckScreens).length),
-					samplePrototypeReadyReply(sampleDirectionFitCheck, directionPrototypes["fit-check"].contents),
+					samplePrototypeReadyReply(sampleDirectionFitCheck),
 				),
 				step: "prototype",
 			},
@@ -3350,11 +3294,11 @@ export const ReviewHandoffFails: Story = {
 	play: ReviewDevelopmentHandoff.play,
 };
 
-/** "Go to Review instead" at the end of Prototype: Review opens with Evaluate skipped, "Not evaluated", the gap listed and the warning in "Known issues". */
+/** "No, go to Review instead" at the end of Prototype: Review opens with Evaluate skipped, "Not evaluated", the gap listed and the warning in "Known issues". */
 export const ReviewWithoutValidate: Story = {
 	args: PrototypeReady.args,
 	play: async ({ canvasElement }) => {
-		const button = [...canvasElement.ownerDocument.querySelectorAll("button")].find((b) => b.textContent === "Go to Review instead");
+		const button = [...canvasElement.ownerDocument.querySelectorAll("button")].find((b) => b.textContent === "No, go to Review instead");
 		button?.click();
 	},
 };

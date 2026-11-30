@@ -187,6 +187,11 @@ type ReviewPanelProps = {
 	building?: { begun: boolean; written: number };
 	/** A part to bring into view (a comment on it was opened), with a key that changes each time it's asked. */
 	focusPart?: { part: string; key: number };
+	/**
+	 * When it was published (ISO), the first time or an update: each new one brings the panel back to the top, wherever
+	 * it was scrolled, so the team assessment is in view.
+	 */
+	publishedAt?: string;
 	/** Comments on the idea (prds/sparks-review.md, "Comments on the idea"): pinned on it, as on the prototype. */
 	comments?: IdeaCommentsProps;
 	/** Evaluate skipped: "Run evaluation" in "Known issues"'s warning, which opens Evaluate with the run started. */
@@ -799,7 +804,7 @@ function SectionsMenu({
  * heading each, in order. No tabs: Review's next step and the reviewers are in Review status. The same frame as
  * Evaluate's panel.
  */
-function ReviewPanel({ concept, title = "Idea for review", paths = [], path, onPathChange, recommendation, assessment, progress, building: build, focusPart, comments, onEvaluate, className }: ReviewPanelProps) {
+function ReviewPanel({ concept, title = "Idea for review", paths = [], path, onPathChange, recommendation, assessment, progress, building: build, focusPart, publishedAt, comments, onEvaluate, className }: ReviewPanelProps) {
 	const building = Boolean(build);
 	// A comment on a part was opened: that part comes into view, at the top, and is marked for a moment.
 	const documentRef = React.useRef<HTMLDivElement>(null);
@@ -826,6 +831,13 @@ function ReviewPanel({ concept, title = "Idea for review", paths = [], path, onP
 			stop();
 		};
 	}, [focusPart, reducedFocus]);
+	// Published (or an update): back to the top, to the team assessment, wherever she had scrolled. Not on opening.
+	const lastPublished = React.useRef(publishedAt);
+	React.useEffect(() => {
+		if (!publishedAt || publishedAt === lastPublished.current) return;
+		lastPublished.current = publishedAt;
+		scrollRef.current?.scrollTo({ top: 0, behavior: reducedFocus ? "auto" : "smooth" });
+	}, [publishedAt, reducedFocus]);
 	const parts = reviewPartsOf(concept);
 	const shown = build ? build.written : parts.length;
 	const blank = build ? !build.begun : false;

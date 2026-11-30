@@ -7,6 +7,7 @@ import { Badge } from "@/components/data-display/badge";
 import { Button } from "@/components/buttons/button";
 import { AppHeader } from "@/components/navigation/app-header";
 import { RadioGroup, RadioGroupItem } from "@/components/forms/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/forms/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/overlays/dialog";
 import { Typography } from "@/components/typography/typography";
 import { expandVariants, overlayVariants, panelVariants, scrollIntoViewSmoothly, useExpandClip, useMotionPreference } from "@/lib/motion";
@@ -24,6 +25,7 @@ import { CommentFiltersMenu, defaultCommentFilters, showsComment } from "../work
 import { ReadyToBuild, type ReadyCheck } from "../review/review-next";
 import { buildContextTitles, buildPartTitles, IdeaCommentLayer, ReviewDocument, SectionsMenu, viewTone, type ConceptForReview, type IdeaComment, type Reviewer } from "../review/review-panel";
 import { SidePanel, SidePanelResizer, useSidePanelWidth } from "../workspace/side-panel";
+import { VersionsMenu } from "../shared/versions-menu";
 
 /*
  * The published idea, as a reviewer sees it (prds/sparks-review.md, "What reviewers see and do"): the version Dana
@@ -40,6 +42,17 @@ type ReviewerView = { view: NonNullable<Reviewer["view"]>; why: string; /** The 
 
 /** A version published to the teams: its number, what changed (its name, as in Dana's versions) and when (ISO). */
 type PublishedVersion = { version: number; name: string; publishedAt: string };
+
+/** Another path shared with the idea: its own name, published version (and earlier ones), idea and prototype. */
+type PublishedPath = {
+	id: string;
+	label: string;
+	version: number;
+	publishedAt: string;
+	versions?: PublishedVersion[];
+	concept: ConceptForReview;
+	prototype: PublishedIdeaProps["prototype"];
+};
 
 type PublishedIdeaProps = {
 	/** The signed-in reviewer (or, advanced, someone on the team who builds it), for the header's avatar. */
@@ -76,6 +89,14 @@ type PublishedIdeaProps = {
 		screenList?: { name: string; audience: string }[];
 		render: (audience: string, screen?: number, part?: string) => React.ReactNode;
 	};
+	/**
+	 * The other paths shared with it, after the one above (Dana shares every path built, the one in Review first). With
+	 * any, the idea's name is a menu of the paths ("Paths", as in Dana's Review), and so is "Path" in "Your assessment":
+	 * each shows its own idea, prototype, versions and comments. `pathId` is the one in `concept` and `prototype` (a
+	 * comment's `path`).
+	 */
+	otherPaths?: PublishedPath[];
+	pathId?: string;
 	/** Comments pinned on the prototype, everyone's, with their threads. While it's in review, only `reviewer`'s show. */
 	prototypeComments: PrototypeComment[];
 	onPrototypeCommentsChange: (comments: PrototypeComment[]) => void;
@@ -208,13 +229,15 @@ function PublishedIdea({
 	reviewer,
 	ideaName,
 	publishedBy,
-	version: latestVersion,
-	publishedAt: latestPublishedAt,
-	versions = [],
+	version: mainVersion,
+	publishedAt: mainPublishedAt,
+	versions: mainVersions = [],
 	invitation,
 	advanced,
-	concept,
-	prototype,
+	concept: mainConcept,
+	prototype: mainPrototype,
+	otherPaths = [],
+	pathId: mainPathId = "main",
 	prototypeComments: everyonesPrototypeComments,
 	mentionable,
 	onPrototypeCommentsChange: onEveryonesPrototypeCommentsChange,
@@ -224,6 +247,21 @@ function PublishedIdea({
 	onViewChange,
 	notifications,
 }: PublishedIdeaProps) {
+	// The paths shared: the one above first, then the others. The page shows one at a time: its idea, prototype and
+	// versions, and the comments on it (a comment without a path is on the first).
+	const paths: PublishedPath[] = [
+		{ id: mainPathId, label: mainPrototype.label, version: mainVersion, publishedAt: mainPublishedAt, versions: mainVersions, concept: mainConcept, prototype: mainPrototype },
+		...otherPaths,
+	];
+	const [pathShown, setPathShown] = React.useState(mainPathId);
+	const shownPath = paths.find((p) => p.id === pathShown) ?? paths[0];
+	const { concept, prototype, version: latestVersion, publishedAt: latestPublishedAt } = shownPath;
+	const versions = shownPath.versions ?? [];
+	const pathOf = (comment: PrototypeComment) => comment.path?.id ?? mainPathId;
+	const onShownPath = (comment: PrototypeComment) => paths.length < 2 || pathOf(comment) === shownPath.id;
+	// A new comment carries the path it's on, once there's more than one.
+	const withPath = <T extends PrototypeComment>(comment: T): T =>
+		paths.length > 1 && !comment.path ? { ...comment, path: { id: shownPath.id, label: shownPath.label } } : comment;
 	// While it's out for review, a reviewer sees only their own comments (with the replies on them), not the other
 	// teams': each assessment stays their own (prds/sparks-review.md, "What reviewers see and do"). What they change goes
 	// back with everyone else's, untouched. Advanced, the team who builds it sees every comment.
@@ -263,6 +301,15 @@ function PublishedIdea({
 	const firstName = publishedBy.split(" ")[0];
 	// The version shown: the latest to start; "Version {n}" on the prototype opens an earlier one.
 	const [viewing, setViewing] = React.useState(latestVersion);
+	/** Another path: its latest version, nothing open. */
+	const showPath = (id: string) => {
+		const next = paths.find((p) => p.id === id);
+		if (!next || next.id === shownPath.id) return;
+		setPathShown(next.id);
+		setViewing(next.version);
+		setOpenPinState(undefined);
+		setOpenIdeaPinState(undefined);
+	};
 	const viewed = versions.find((v) => v.version === viewing);
 	const version = viewed?.version ?? latestVersion;
 	const publishedAt = viewed?.publishedAt ?? latestPublishedAt;
@@ -306,8 +353,11 @@ function PublishedIdea({
 
 	// A comment opens where it is: its part of the idea, brought to the top, or its pin's thread on the prototype.
 	const openIdeaComment = (id: string) => {
-		const title = ideaComments.find((comment) => comment.id === id)?.part;
-		if (!title) return;
+		const comment = ideaComments.find((c) => c.id === id);
+		const title = comment?.part;
+		if (!comment || !title) return;
+		// On another path: that path first.
+		showPath(pathOf(comment));
 		setOpenIdeaPin(id);
 		setMarked(title);
 		requestAnimationFrame(() => {
@@ -397,9 +447,32 @@ function PublishedIdea({
 												<dt className='inline font-semibold'>Idea: </dt>
 												<dd className='inline'>{ideaName}</dd>
 											</div>
-											<div>
-												<dt className='inline font-semibold'>Path: </dt>
-												<dd className='inline'>{prototype.label}</dd>
+											<div className='flex items-center'>
+												<dt className='inline font-semibold'>Path:&nbsp;</dt>
+												<dd className='inline'>
+													{paths.length > 1 ? (
+														// Several paths shared: choose which to see, the page behind switches to it (the same as the menu on the
+														// idea's name). Borderless, as Share's roles.
+														<Select value={shownPath.id} onValueChange={showPath}>
+															<SelectTrigger
+																size='sm'
+																aria-label='Path'
+																className='-ms-2 gap-1 border-0 bg-transparent px-2 text-base text-foreground shadow-none hover:bg-accent focus-visible:ring-2'
+															>
+																<SelectValue />
+															</SelectTrigger>
+															<SelectContent position='popper' align='start'>
+																{paths.map((p) => (
+																	<SelectItem key={p.id} value={p.id}>
+																		{p.label}
+																	</SelectItem>
+																))}
+															</SelectContent>
+														</Select>
+													) : (
+														prototype.label
+													)}
+												</dd>
 											</div>
 										</dl>
 										<p className='text-xs text-muted-foreground'>
@@ -505,9 +578,16 @@ function PublishedIdea({
 					<section aria-label='Idea for review' className='flex min-h-0 min-w-0 flex-1 basis-0 flex-col rounded-card bg-background-subtle'>
 						<div className='flex h-[68px] shrink-0 items-center gap-3 px-5'>
 							{/* The idea's name, as on Dana's Review; it gives way (truncates) before the badge does. */}
-							<Typography as='h2' size='xl' weight='semibold' className='min-w-0 truncate text-foreground' title={prototype.label}>
-								{prototype.label}
-							</Typography>
+							{paths.length > 1 ? (
+								// Several paths shared: the name is their menu, as on Dana's Review.
+								<div className='min-w-0'>
+									<VersionsMenu title={prototype.label} versions={[]} paths={paths.map((p) => ({ id: p.id, label: p.label }))} path={shownPath.id} onPathChange={showPath} size='xl' />
+								</div>
+							) : (
+								<Typography as='h2' size='xl' weight='semibold' className='min-w-0 truncate text-foreground' title={prototype.label}>
+									{prototype.label}
+								</Typography>
+							)}
 							{/* On the right: "Jump to a section", as on Dana's Review. The evidence is at the end of the Summary; where it
 							    stands is the header's badge ("Advanced"). */}
 							<div className='ms-auto flex shrink-0 items-center'>
@@ -566,8 +646,8 @@ function PublishedIdea({
 								{/* Comments on the idea, the same as on the prototype: with "Add comment" on, a click drops a pin. */}
 								<IdeaCommentLayer
 									comments={{
-										items: ideaComments,
-										onChange: onIdeaCommentsChange,
+										items: ideaComments.filter(onShownPath),
+										onChange: (next) => onIdeaCommentsChange([...ideaComments.filter((c) => !onShownPath(c)), ...next.map(withPath)]),
 										author: reviewer,
 										adding: addingComment,
 										mentionable,
@@ -617,8 +697,8 @@ function PublishedIdea({
 						className='min-w-0 basis-0'
 						audiences={prototype.audiences}
 						screens={prototype.screenList}
-						paths={[{ id: "published", label: prototype.label }]}
-						path='published'
+						paths={[{ id: shownPath.id, label: prototype.label }]}
+						path={shownPath.id}
 						// As Dana's Review: the idea's panel has the name; the title is the version, with when it was published under it.
 						titleShows='version'
 						published={{ version, at: publishedAt }}
@@ -626,8 +706,8 @@ function PublishedIdea({
 						viewingVersion={String(version)}
 						onViewVersion={(id) => setViewing(Number(id))}
 						commentAuthor={reviewer}
-						comments={prototypeComments}
-						onCommentsChange={onPrototypeCommentsChange}
+						comments={prototypeComments.filter(onShownPath)}
+						onCommentsChange={(next) => onPrototypeCommentsChange([...prototypeComments.filter((c) => !onShownPath(c)), ...next.map(withPath)])}
 						mentionable={mentionable}
 						openComment={openPin}
 						onOpenCommentChange={setOpenPin}
@@ -688,7 +768,10 @@ function PublishedIdea({
 													replies={entry.comment.replies?.length}
 													resolved={entry.comment.resolved}
 													unread={unreadReplies.includes(entry.comment.id)}
-													onOpen={() => setOpenPin(entry.comment.id)}
+													onOpen={() => {
+														showPath(pathOf(entry.comment));
+														setOpenPin(entry.comment.id);
+													}}
 												/>
 											</li>
 										),
@@ -714,4 +797,4 @@ function PublishedIdea({
 	);
 }
 
-export { PublishedIdea, type PublishedVersion, type AdvancedIdea, type IdeaComment, type PublishedIdeaProps, type ReviewerView };
+export { PublishedIdea, type PublishedPath, type PublishedVersion, type AdvancedIdea, type IdeaComment, type PublishedIdeaProps, type ReviewerView };

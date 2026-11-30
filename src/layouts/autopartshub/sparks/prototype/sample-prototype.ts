@@ -1,7 +1,5 @@
 import type { SparksReply } from "../workspace/workspace";
-import type { PrototypeContents } from "./direction-prototypes";
 import type { FitCheckChanges } from "./fit-check-prototype";
-import { sampleFixNext } from "./sample-fix";
 
 /*
  * The Prototype step for "Wrong-part returns" (prds/sparks-prototype.md): Sparks builds the chosen direction screen by
@@ -63,7 +61,7 @@ export function samplePrototypeBuildingReply(directionId: string, screens: strin
 }
 
 /** The answers to the question that finishes the step. */
-export const samplePrototypeReadyReplies = ["Yes, evaluate it", "Go to Review instead"];
+export const samplePrototypeReadyReplies = ["Yes, evaluate it", "No, go to Review instead"];
 
 /** Where to start in each direction's prototype, and what's pretend. */
 const readyIntros: Record<string, string> = {
@@ -83,28 +81,16 @@ const builtNotes: Record<string, string> = {
 		"This direction is mostly a new routine for stores and the catalog team, so I built the screens it uses and a walkthrough of how it fits together.",
 };
 
-/** "a, b and c". */
-const inWords = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
-
 /**
- * Built: what Sparks built (the direction, then each audience's screens), where to start and what's pretend, then the
- * question that finishes the step. `newPath`: another path, beside the first. `fixNext`: it was built to fix a finding
- * on another path ("Fix in the prototype" on a finding whose fix is another direction), and that path has another
- * finding the prototype can fix: "Fix finding {n} next" takes her back there, to its plan, as after any fix.
+ * Built: what Sparks built (the direction and its idea), where to start and what's pretend, then the question that
+ * finishes the step. No list of screens by audience and device: where to start names them. `newPath`: another path,
+ * beside the first.
  */
-export function samplePrototypeReadyReply(
-	direction: { id: string; name: string; idea: string },
-	contents: PrototypeContents[],
-	newPath = false,
-	fixNext?: { number: number; path: string },
-): SparksReply {
+export function samplePrototypeReadyReply(direction: { id: string; name: string; idea: string }, newPath = false): SparksReply {
 	const idea = direction.idea.charAt(0).toLowerCase() + direction.idea.slice(1);
 	const opening = newPath
 		? `Done. "${direction.name}" is a new path in your plan, and its prototype is ready. Your other path stays as it was; switch between them at the top of the prototype.`
 		: "Done. Your plan is finished, and your prototype is ready.";
-	const screens = contents
-		.map((group) => `- **${group.audience} (${group.device}):** ${inWords(group.screens.map((screen) => screen.name))}.`)
-		.join("\n");
 	const note = builtNotes[direction.id] ? `${builtNotes[direction.id]}\n\n` : "";
 	return {
 		id: "prototype-ready",
@@ -112,14 +98,14 @@ export function samplePrototypeReadyReply(
 		parts: [
 			{
 				kind: "text",
-				text: `${opening}\n\n**Here's what I built:**\n\n**${direction.name}:** ${idea}\n\n${note}${screens}\n\n${readyIntros[direction.id] ?? readyIntros["fit-check"]}\n\n**Ready for me to put it through its paces?**\n\nIn Evaluate, AI agents with the profiles of different people who'd use it will try it in realistic scenarios, and I'll check it against AutoParts Co.'s data. Try it first if you like, and tell me what to change, or point at something.${fixNext ? `\n\nOr I can fix finding ${fixNext.number} on "${fixNext.path}" next.` : ""}`,
+				text: `${opening}\n\n**Here's what I built:**\n\n**${direction.name}:** ${idea}\n\n${note}${readyIntros[direction.id] ?? readyIntros["fit-check"]}\n\n**Ready to test it?**\n\nIn Evaluate, AI agents with the profiles of different people who'd use it will try it in realistic scenarios, and I'll check it against AutoParts Co.'s data. Try it first if you like, and tell me what to change, or point at something.`,
 			},
 		],
-		quickReplies: fixNext ? [samplePrototypeReadyReplies[0], sampleFixNext(fixNext.number), ...samplePrototypeReadyReplies.slice(1)] : samplePrototypeReadyReplies,
+		quickReplies: samplePrototypeReadyReplies,
 	};
 }
 
-/** "Yes, evaluate it" or "Go to Review instead": the prototype is in the concept. Evaluate and Review aren't built yet. */
+/** "Yes, evaluate it" or "No, go to Review instead": the prototype is in the concept. Evaluate and Review aren't built yet. */
 export function samplePrototypeDoneReply(answer: string): SparksReply {
 	return {
 		id: "prototype-done",
@@ -128,7 +114,7 @@ export function samplePrototypeDoneReply(answer: string): SparksReply {
 			{
 				kind: "text",
 				text:
-					answer === "Go to Review instead"
+					answer === "No, go to Review instead"
 						? "Done. The prototype is in your plan, and we'll skip Evaluate.\n\n**Next, Review.**\n\nI'll put the idea together for others to see."
 						: "Done. The prototype is in your plan.\n\n**Next, Evaluate.**\n\nI'll work it through realistic scenarios and tell you what holds up.",
 			},

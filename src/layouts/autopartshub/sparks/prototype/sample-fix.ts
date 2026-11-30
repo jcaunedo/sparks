@@ -35,6 +35,7 @@ const largerFollowUp = (reply: string, summary: string, version: string, element
 
 const vehicleFirst = flagFollowUp("Also name the vehicle first", 'the fit message names the vehicle first ("2015 Ford F-150: fits")', "Fit message names the vehicle first", "vehicleFirst");
 const explainFit = flagFollowUp("Also say why it doesn't fit", "a part that doesn't fit says which vehicles it does fit", "Why it doesn't fit, with the vehicles it fits", "explainFit");
+const flagRate = flagFollowUp("Also show how often it comes back", "search results say how often a flagged part comes back, under the flag", "How often it comes back, in search results", "flagRate");
 const biggerNoteIt = largerFollowUp('Also make "Note it" bigger', 'the "Note it" button is bigger', '"Note it" made bigger', "note-vehicle");
 
 /** Sparks's plan for a finding: what it will do, in order, why, and what she can ask for on top. */
@@ -62,13 +63,15 @@ const fixPlans: Record<string, FixPlan> = {
 			vehicleFirst,
 		],
 	},
+	"flag-no-answer": {
+		steps: ["Open the fit list right under the flag, on the part's page.", "Keep the flag and its explanation as they are.", "Do the same for every flagged part."],
+		why: "Customers check their vehicle where the flag raises the question, without a tap.",
+		followUps: [flagRate],
+	},
 	"flag-quality": {
 		steps: ['Change the flag to "Check the fit first".', "Show it the same way in the search results and on the part's page.", "Keep the explanation on the part's page."],
 		why: "It reads as a reminder to check, not as a sign the part is bad.",
-		followUps: [
-			flagFollowUp("Also show how often it comes back", "search results say how often a flagged part comes back, under the flag", "How often it comes back, in search results", "flagRate"),
-			flagFollowUp("Also open the fit list", "the part page shows the fit list right away, without a tap", "Fit list open on the part page", "fitListOpen"),
-		],
+		followUps: [flagRate],
 	},
 	"checkout-late": {
 		steps: ["Check the fit as each part goes in the cart.", "Show the fit message next to the part there, with the swap when it doesn't fit.", "Keep the check at checkout as a last look."],
@@ -99,10 +102,17 @@ const fixPlans: Record<string, FixPlan> = {
 
 const planFor = (findingId: string): FixPlan => fixPlans[findingId] ?? { steps: [], why: "", followUps: [] };
 
+/** Why a finding's fix works, as its plan says it: for what Evaluate shows once it's fixed. */
+export const sampleFixWhy = (findingId: string) => planFor(findingId).why;
+
 export const sampleMakeTheChange = "Make this change";
+/** With nothing else to pick, the plan is answered yes or no: "Yes, make this change" or "No, go to Review instead". */
+export const sampleYesMakeIt = "Yes, make this change";
 /** The last option, with two follow-ups or more: the plan and every follow-up, as one version. */
 export const sampleFixAll = "Fix all";
 const evaluateAgain = "Yes, evaluate it";
+/** The same as at the end of Prototype ("No, go to Review instead"): Review opens, with this version as it is. */
+const goToReview = "No, go to Review instead";
 
 /** "Fix finding 1 next": another finding the prototype can fix, without going back to Evaluate. */
 export const sampleFixNext = (number: number) => `Fix finding ${number} next`;
@@ -127,8 +137,9 @@ const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /**
  * The plan first: what Sparks will change and why. Nothing changes yet. With follow-ups, the plan and what she can pick
- * are one numbered list: the plan itself (↵, its steps and why), each follow-up on top of it, and "Fix all" last (with
- * two or more). Without, the plan is in the message and "Make this change" is its only reply.
+ * are one numbered list: the plan itself (its steps and why), each follow-up on top of it, and "Fix all" last (with two
+ * or more). With none, there's nothing to pick: the plan's steps are in the message, answered "Yes, make this change"
+ * (↵) or "No, go to Review instead".
  */
 export function sampleFixPlanReply(finding: FixedFinding, changes: FitCheckChanges, nextVersion: number): SparksReply {
 	const plan = planFor(finding.id);
@@ -137,6 +148,7 @@ export function sampleFixPlanReply(finding: FixedFinding, changes: FitCheckChang
 	const where = finding.onPage ? "I've opened the page where it happens." : "It's on every page.";
 	const back = `It will be version ${nextVersion}, so you can always go back.`;
 	const thinking = [`Looking under the hood of finding ${finding.number}…`, "Finding parts that fit in the design system…", "Planning the repair…"];
+	// Only the plan: its steps in the message, and a yes or a no.
 	if (!followUps.length)
 		return {
 			id: `prototype-fix-plan-${finding.id}`,
@@ -145,10 +157,10 @@ export function sampleFixPlanReply(finding: FixedFinding, changes: FitCheckChang
 			parts: [
 				{
 					kind: "text",
-					text: `${where}\n\n**Here's my plan:**\n\n${plan.steps.map((step, i) => `${i + 1}. ${step}`).join("\n")}\n\n${plan.why} ${back}\n\n**Should I make this change?**\n\nIf not, tell me what you'd do instead.`,
+					text: `${where}\n\n**Should I make this change?**\n\n${plan.steps.map((step) => `- ${step}`).join("\n")}\n\n${plan.why} ${back} Or tell me what you'd do instead.`,
 				},
 			],
-			quickReplies: [sampleMakeTheChange],
+			quickReplies: [sampleYesMakeIt, goToReview],
 		};
 	return {
 		id: `prototype-fix-plan-${finding.id}`,
@@ -173,11 +185,15 @@ export function sampleFixPlanReply(finding: FixedFinding, changes: FitCheckChang
 	};
 }
 
-/** The replies under a fix that's made: evaluating it again first, then another finding to fix, then the follow-ups left. */
+/**
+ * The replies under a fix that's made: evaluating it again first, then another finding to fix, the follow-ups left, and
+ * going on to Review last.
+ */
 const madeReplies = (findingId: string, changes: FitCheckChanges, nextFinding?: number) => [
 	evaluateAgain,
 	...(nextFinding ? [sampleFixNext(nextFinding)] : []),
 	...sampleFixFollowUps(findingId, changes).map((f) => f.reply),
+	goToReview,
 ];
 
 /** "a", "a, and b", "a, b, and c". */
@@ -191,7 +207,7 @@ export function sampleFixMadeReply(finding: FixedFinding, summaries: string[], v
 		parts: [
 			{
 				kind: "text",
-				text: `Done: ${listed(summaries)}. I've saved it as version ${version}.\n\nTry it on the prototype. Finding ${finding.number} stays to be checked until I run the evaluation again.\n\n**Ready for me to evaluate it again?**\n\nOr keep going: tell me what else to change.`,
+				text: `Done: ${listed(summaries)}. I've saved it as version ${version}.\n\nTry it on the prototype. Finding ${finding.number} stays to be checked until I run the evaluation again.\n\n**Ready for me to evaluate it again?**\n\nOr keep going: fix another finding, tell me what else to change, or go to Review.`,
 			},
 		],
 		quickReplies: madeReplies(finding.id, changes, nextFinding),
@@ -220,7 +236,7 @@ export function sampleFixAgainReply(finding: FixedFinding, summary: string, vers
  * prototype can fix, in one plan and one version. Plan first, as for one finding; the follow-ups stay for later.
  */
 
-export const sampleMakeTheseChanges = "Make these changes";
+export const sampleMakeTheseChanges = "Yes, make these changes";
 
 /** "1 and 2", "1, 2 and 3". */
 const numbers = (list: number[]) => (list.length < 2 ? `${list[0] ?? ""}` : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`);
@@ -233,7 +249,7 @@ export const sampleFixAllPlanId = "prototype-fixall-plan";
 
 /**
  * The plan for every finding, one after the other (its title, then its steps), what's left out (open findings the
- * prototype can't fix), and the version it will be. Nothing changes yet; "Make these changes" is the only reply.
+ * prototype can't fix), and the version it will be. Nothing changes yet: "Yes, make these changes" (↵) or "No, go to Review instead".
  */
 export function sampleFixAllPlanReply(findings: FixedFinding[], leftOut: number[], nextVersion: number): SparksReply {
 	const plans = findings
@@ -249,14 +265,14 @@ export function sampleFixAllPlanReply(findings: FixedFinding[], leftOut: number[
 		parts: [
 			{
 				kind: "text",
-				text: `Here's my plan for the ${findings.length} findings I can fix, as one version.${left}\n\n${plans}\n\nIt will be version ${nextVersion}, so you can always go back.\n\n**Should I make these changes?**\n\nIf not, tell me what you'd do instead, or fix them one at a time from Evaluate.`,
+				text: `Here's my plan for the ${findings.length} findings I can fix, as one version.${left}\n\n${plans}\n\n**Should I make these changes?**\n\nIt will be version ${nextVersion}, so you can always go back. Or tell me what you'd do instead, or fix them one at a time from Evaluate.`,
 			},
 		],
-		quickReplies: [sampleMakeTheseChanges],
+		quickReplies: [sampleMakeTheseChanges, goToReview],
 	};
 }
 
-/** Made: what changed, the version, and that only a new run can confirm it. */
+/** Made: what changed, the version, and that only a new run can confirm it; then what she can do next. */
 export function sampleFixAllMadeReply(findings: FixedFinding[], summaries: string[], version: number): SparksReply {
 	return {
 		id: "prototype-fixall-made",
@@ -264,73 +280,9 @@ export function sampleFixAllMadeReply(findings: FixedFinding[], summaries: strin
 		parts: [
 			{
 				kind: "text",
-				text: `Done: ${listed(summaries)}. I've saved it as version ${version}.\n\nTry it on the prototype. Findings ${numbers(findings.map((f) => f.number))} stay to be checked until I run the evaluation again.\n\n**Ready for me to evaluate it again?**\n\nOr keep going: tell me what else to change.`,
+				text: `Done: ${listed(summaries)}. I've saved it as version ${version}.\n\nTry it on the prototype. Findings ${numbers(findings.map((f) => f.number))} stay to be checked until I run the evaluation again.\n\n**Ready for me to evaluate it again?**\n\nOr keep going: tell me what else to change, or go to Review.`,
 			},
 		],
-		quickReplies: [evaluateAgain],
+		quickReplies: [evaluateAgain, goToReview],
 	};
 }
-
-/*
- * A finding whose fix is another direction (prds/sparks-prototype.md, "Fixing a finding"): "Fix in the prototype", as for
- * any finding. The prototype can't become that direction, so Sparks's plan is to build it as another path, beside this
- * one. Plan first: nothing is built until she says so.
- */
-
-/** Why this prototype can't fix it, by finding: the next sentence says what the other direction does instead. */
-const directionWhy: Record<string, string> = {
-	"flag-no-answer": "A flag can say a part comes back a lot, but not whether it fits the customer's vehicle.",
-};
-
-/** Its only reply: "Try "Fit check before you buy"" to build it, "Open "…"" once that path is built. */
-export const sampleTryDirection = (name: string, built: boolean) => `${built ? "Open" : "Try"} "${name}"`;
-
-/**
- * The plan: build the direction as another path, keep this one as it is, and show the new one when it's ready. Built
- * already: it offers to open it.
- */
-export function sampleFixDirectionPlanReply(
-	finding: FixedFinding,
-	direction: { name: string; idea: string },
-	current: string,
-	built: boolean,
-): SparksReply {
-	const id = `prototype-fix-direction-${finding.id}`;
-	if (built)
-		return {
-			id,
-			from: "sparks",
-			parts: [
-				{
-					kind: "text",
-					text: `Finding ${finding.number} needs another direction, and "${direction.name}" is built already, as another path beside this one.\n\n**Should I open it?**\n\n"${current}" stays as it is; switch between them at the top of the prototype.`,
-				},
-			],
-			quickReplies: [sampleTryDirection(direction.name, true)],
-		};
-	const idea = direction.idea.charAt(0).toLowerCase() + direction.idea.slice(1);
-	return {
-		id,
-		from: "sparks",
-		thinking: [`Looking under the hood of finding ${finding.number}…`, "Checking what this prototype can become…", "Planning another path…"],
-		parts: [
-			{
-				kind: "text",
-				text: `This prototype can't fix it. ${directionWhy[finding.id] ?? ""} Another direction can: in "${direction.name}", ${idea}\n\n**Here's my plan:**\n\n1. Build "${direction.name}" as another path in your plan, beside this one.\n2. Keep "${current}" as it is, with its versions and its evaluation.\n3. Show you the new path when it's ready, to try and evaluate.\n\n**Should I build it?**\n\nIf not, tell me what you'd do instead.`,
-			},
-		],
-		quickReplies: [sampleTryDirection(direction.name, false)],
-	};
-}
-
-/** Which finding a direction's plan is about. */
-export function sampleFixDirectionStage(replyId: string): string | undefined {
-	return replyId.match(/^prototype-fix-direction-(.+)-\d+$/)?.[1];
-}
-
-/** "Open "…"": the path, and where the other one is. */
-export const sampleDirectionOpenedReply = (name: string, current: string): SparksReply => ({
-	id: "prototype-fix-direction-opened",
-	from: "sparks",
-	parts: [{ kind: "text", text: `Here's "${name}". "${current}" is where you left it; switch between them at the top of the prototype.` }],
-});

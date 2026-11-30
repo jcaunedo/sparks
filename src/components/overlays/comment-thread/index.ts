@@ -1,5 +1,6 @@
 export {
 	CircleCheckSolid,
+	CircleXSolid,
 	CommentBox,
 	CommentQuote,
 	CommentText,

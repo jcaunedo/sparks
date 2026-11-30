@@ -628,7 +628,8 @@ function DevelopmentHandoffDialog({ open, onOpenChange, draft, onDraftChange, su
 												href={ref.href}
 												target='_blank'
 												rel='noreferrer'
-												className='w-fit rounded-sm text-base font-medium text-link underline-offset-2 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50'
+												// 14px, the same size as its line under it.
+												className='w-fit rounded-sm text-sm font-medium text-link underline-offset-2 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50'
 											>
 												{ref.label}
 												<span className='sr-only'> (opens in a new tab)</span>

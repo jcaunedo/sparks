@@ -267,6 +267,20 @@ function CircleCheckSolid({ className }: { className?: string }) {
 	);
 }
 
+/** The same, with lucide's x cut out (circle-x, Solid): a scenario that struggled, beside `CircleCheckSolid`'s done. */
+function CircleXSolid({ className }: { className?: string }) {
+	const id = React.useId();
+	return (
+		<svg viewBox='0 0 24 24' aria-hidden className={className}>
+			<mask id={id}>
+				<rect width='24' height='24' fill='white' />
+				<path d='m15 9-6 6M9 9l6 6' fill='none' stroke='black' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' />
+			</mask>
+			<circle cx='12' cy='12' r='11' fill='currentColor' mask={`url(#${id})`} />
+		</svg>
+	);
+}
+
 /** An icon button in the thread's header (32px, 12px corners, a 16px icon), named in its tooltip. */
 function HeaderAction({ label, children, ...props }: React.ComponentProps<typeof Button> & { label: string }) {
 	return (
@@ -443,4 +457,4 @@ function CommentThread({ title = "Comment", messages, resolved = false, onResolv
 	);
 }
 
-export { CircleCheckSolid, CommentBox, CommentQuote, CommentText, CommentThread, type CommentAuthor, type CommentBoxProps, type CommentThreadMessage, type CommentThreadProps };
+export { CircleCheckSolid, CircleXSolid, CommentBox, CommentQuote, CommentText, CommentThread, type CommentAuthor, type CommentBoxProps, type CommentThreadMessage, type CommentThreadProps };
