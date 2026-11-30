@@ -487,7 +487,10 @@ function ReviewChanges({
 				<NextButton disabled={chosen.length === 0} onClick={() => onMake(chosen)}>
 					{chosen.length === 0 ? "Make the changes" : makeLabel}
 				</NextButton>
-				<NextButton onClick={onSkip}>Submit for approval</NextButton>
+				{/* Solid Neutral (dark), as while the changes are closed: the same way on looks the same in both places. */}
+				<Button variant='neutral' onClick={onSkip}>
+					Submit for approval
+				</Button>
 			</div>
 		</div>
 	);

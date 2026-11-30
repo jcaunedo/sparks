@@ -908,7 +908,7 @@ The same reset is on each comment pin (`Pin`, `sparks/prototype/prototype-commen
 
 ## Review's next step: the main action is Solid Neutral (`sparks/review/review-next.tsx`: `ReviewNextOnCard`, `ReviewNextStep`)
 
-**Rule:** on the team assessment card, the next step's first action is `Button variant='neutral'` (dark, as the header's "Publish") and a second one is outlined (`variant={index === 0 ? "neutral" : "outline"}`); "View in Jira" stays outlined (it opens Jira). In Review status's next step, the single way on is neutral too: "Submit for approval", "Evaluate it", "Go back to the choice". `NextButton` (outlined) stays for secondary actions: "Not now", Cancel/Save in an edit, "Make the change".
+**Rule:** on the team assessment card, the next step's first action is `Button variant='neutral'` (dark, as the header's "Publish") and a second one is outlined (`variant={index === 0 ? "neutral" : "outline"}`); "View in Jira" stays outlined (it opens Jira). In Review status's next step, the single way on is neutral too: "Submit for approval", "Evaluate it", "Go back to the choice". With Sparks's changes open (`ReviewChanges`), "Submit for approval" stays neutral (`<Button variant='neutral' onClick={onSkip}>`), beside the outlined "Make these 2 changes": the same button as while they're closed. `NextButton` (outlined) stays for secondary actions: "Not now", Cancel/Save in an edit, "Make the change", "Make these 2 changes".
 
 **Why:** the card's "Submit for approval" was already dark, while "Evaluate it" after an iterate decision was outlined: the same place read as two kinds of step.
 
