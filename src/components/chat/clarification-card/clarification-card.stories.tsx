@@ -22,7 +22,7 @@ const meta = {
 		question: "Who does it affect?",
 		answer: "Do-it-yourself customers buying online, most often for vehicles more than 10 years old.",
 		source: "Suggested by Sparks · from customer intelligence",
-		replies: ["Yes, that's right", "Not quite"],
+		replies: ["Yes, that's right", "Something else"],
 		onEdit: () => {},
 	},
 } satisfies Meta<typeof ClarificationCard>;

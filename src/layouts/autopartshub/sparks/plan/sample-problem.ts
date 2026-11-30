@@ -94,11 +94,11 @@ export const sampleProblemStatementReply: SparksReply = {
 			},
 		},
 	],
-	quickReplies: ["Yes, that's it", "Not quite"],
+	quickReplies: ["Yes, that's it", "Something else"],
 };
 
 /**
- * After a correction (her words after "Not quite", or an edit on the card): what changed and why it matters, in its own
+ * After a correction (her words after "Something else", or an edit on the card): what changed and why it matters, in its own
  * paragraph before the next question (prds/sparks-plan-problem.md, "Correcting a suggestion").
  */
 export type ProblemCorrectable = "statement" | "app" | "who" | "why";
@@ -118,6 +118,8 @@ const problemAdditions: Record<ProblemCorrectable, string> = {
 	why: "Thanks, I've added that to why it matters. What success looks like comes from it later.",
 };
 
+/** "Something else" on "Which app does this improve?": she names another app. Works as "Something else" everywhere. */
+export const sampleProblemOtherApp = "No, another one";
 /** The other answer to "Which app does this improve?": nothing is live yet. */
 export const sampleProblemNewApp = "It's a new app";
 /** What that answer puts on the card, and in the plan. */
@@ -142,7 +144,7 @@ function problemAppReply(opening: string, name = sampleProblem.parts.name.text):
 				suggestion: { part: "app", question: "Which app does this improve?", text: app.text, basis: app.basis },
 			},
 		],
-		quickReplies: ["Yes, that's the one", "Not quite", sampleProblemNewApp],
+		quickReplies: ["Yes, that's the one", sampleProblemOtherApp, sampleProblemNewApp],
 	};
 }
 export const sampleProblemAppReply = problemAppReply("Good. ");
@@ -151,8 +153,8 @@ export const sampleProblemAppReplyFor = (name: string) => problemAppReply("Good.
 
 /** The answer that opens the file picker instead of being sent. */
 const attachFiles = "Attach files";
-/** The answer that opens "Add from library" instead of being sent. */
-const addFromLibrary = "Add from library";
+/** The answer that opens "Add from My library" instead of being sent. */
+const addFromLibrary = "Add from My library";
 /** After she's added something: nothing more, go on. */
 const evidenceDone = "That's all";
 
@@ -256,7 +258,7 @@ export function sampleProblemWhoReplyAfter(files: string[], words?: string, afte
 				suggestion: { part: "who", question: "Who does it affect most?", text: who.text, basis: who.basis },
 			},
 		],
-		quickReplies: ["Yes, that's right", "Not quite"],
+		quickReplies: ["Yes, that's right", "Something else"],
 	};
 }
 export const sampleProblemWhoReply = sampleProblemWhoReplyAfter([]);
@@ -282,7 +284,7 @@ function problemWhyReply(opening: string): SparksReply {
 				},
 			},
 		],
-		quickReplies: ["Yes, that's right", "Not quite"],
+		quickReplies: ["Yes, that's right", "Something else"],
 	};
 }
 export const sampleProblemWhyReply = problemWhyReply("");
@@ -335,7 +337,7 @@ export function sampleProblemCorrectedReply(part: ProblemCorrectable, problem: P
 	return sampleProblemDoneReply(problem, opening);
 }
 
-/** After "Not quite", at any step of Plan: her answer goes on the card, and Sparks says what changed before moving on. */
+/** After "Something else", at any step of Plan: her answer goes on the card, and Sparks says what changed before moving on. */
 export const sampleProblemNotQuiteReply: SparksReply = {
 	id: "problem-not-quite",
 	from: "sparks",
@@ -400,6 +402,6 @@ export function sampleProblemFromWordsReply(text: string): SparksReply {
 				suggestion: { part: "statement", question: "Problem to solve", text: text.trim(), basis: "Your message" },
 			},
 		],
-		quickReplies: ["Yes, that's it", "Not quite"],
+		quickReplies: ["Yes, that's it", "Something else"],
 	};
 }

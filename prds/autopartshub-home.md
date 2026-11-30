@@ -1,9 +1,9 @@
 <!--
 Created: Nov 20, 2026
 Created by: Julio Caunedo
-Last updated: Nov 25, 2026
-Latest update: "My library" lists her files, links and notes, newest first, with a search: the same list as Sparks's "Add from library", which no longer opens the home. Why: that dialog shows what's in My library, so the tab can't say it's empty.
-Recent updates: each tab has an icon, and new comments on an idea are one notification, with how many. Each app has one tab: its card goes back to that tab when it's already open, and the home has one tab too. The second tab is "My library" again. Notifications open a popover, with Unread and All, and selecting one opens its idea.
+Last updated: Nov 30, 2026
+Latest update: Sparks's dialog is now called "Add from My library" (name only; the "My library" tab is unchanged).
+Recent updates: "My library" lists her files, links and notes, newest first, with a search: the same list as Sparks's dialog, which no longer opens the home. Each tab has an icon, and new comments on an idea are one notification, with how many. Each app has one tab.
 Scope: the AutoPartsHUB home screen (`AutoPartsHubHome`) and the app frame it sits in (`AutoPartsHubShell`): header, welcome, tabs and the user's apps.
 Purpose: defines what a signed-in user sees and can do on AutoPartsHUB's first screen, and records what's still undecided for the tabs that aren't designed yet.
 -->
@@ -74,7 +74,7 @@ One card per app the user has access to. Each card shows the app's logo and a on
 | Sales | "Track sales performance, revenue, and growth opportunities." |
 | Care | "Manage customer support, service quality, and escalations." |
 
-- ~~Selecting a card opens that app. Screen readers announce it as "Open {app name}".~~ ✅ **Resolved:** selecting a card opens that app in a new tab, so home stays open in this one. ~~Screen readers announce it as "Open {app name} in a new tab".~~ ✅ **Resolved:** each app has one tab: when it's already open, selecting its card again goes to that tab, as she left it (not reloaded), instead of opening another; once she closes it, the card opens a new one. Screen readers announce it as "Open {app name} in its own tab". Why: a second Sparks tab split her work in two, and she lost track of which one held her idea. ✅ **Resolved:** the home has one tab too: Sparks's "Add from library" goes back to the home's tab when it's open, on "My library", instead of opening another.
+- ~~Selecting a card opens that app. Screen readers announce it as "Open {app name}".~~ ✅ **Resolved:** selecting a card opens that app in a new tab, so home stays open in this one. ~~Screen readers announce it as "Open {app name} in a new tab".~~ ✅ **Resolved:** each app has one tab: when it's already open, selecting its card again goes to that tab, as she left it (not reloaded), instead of opening another; once she closes it, the card opens a new one. Screen readers announce it as "Open {app name} in its own tab". Why: a second Sparks tab split her work in two, and she lost track of which one held her idea. ✅ **Resolved:** the home has one tab too: Sparks's "Add from My library" goes back to the home's tab when it's open, on "My library", instead of opening another.
 - Cards fill the row left to right: three per row on desktop, two on tablet, one on phones.
 
 ⚠️ **Assumption:** the apps show in the order above, which is Figma's. Also in Open Questions.
@@ -99,7 +99,7 @@ The user doesn't need either tab to use knowledge: apps like Sparks bring it int
 
 ~~✅ **Resolved:** Knowledge is the user's own knowledge, in addition to the company's shared knowledge.~~ ✅ **Resolved:** Connections shows where company data comes from; Knowledge shows what the apps can reference, company and personal, separated by source and ownership.
 
-✅ **Resolved:** "My library" lists her files, links and notes, newest first, with a search, the same list as Sparks's "Add from library" ([sparks.md](sparks.md), "Adding from My library"). Why: that dialog shows what's in it, so the tab can't say it's empty. With nothing in it, its empty state.
+✅ **Resolved:** "My library" lists her files, links and notes, newest first, with a search, the same list as Sparks's "Add from My library" ([sparks.md](sparks.md), "Adding from My library"). Why: that dialog shows what's in it, so the tab can't say it's empty. With nothing in it, its empty state.
 
 ⚠️ **Gap:** ~~neither tab's content is~~ Connections' content isn't designed, nor "My library"'s look, nor how the user adds personal knowledge or opens it from the tab. The empty state has no button: the brand voice asks for one action, but neither tab has a defined action yet. Also in Open Questions.
 

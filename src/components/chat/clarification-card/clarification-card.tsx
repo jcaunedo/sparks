@@ -14,7 +14,7 @@ type ClarificationCardProps = Omit<React.ComponentProps<"div">, "children"> & {
 	badge?: React.ReactNode;
 	/** Where the answer came from, e.g. "Suggested by Sparks · from customer intelligence". */
 	source?: React.ReactNode;
-	/** The answers the user can pick, e.g. "Yes, that's right" and "Not quite", under the card. None once it's answered. */
+	/** The answers the user can pick, e.g. "Yes, that's right" and "Something else", under the card. None once it's answered. */
 	replies?: string[];
 	/** Picking one of `replies`. */
 	onReply?: (reply: string) => void;

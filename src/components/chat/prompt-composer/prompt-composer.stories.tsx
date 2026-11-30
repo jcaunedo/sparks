@@ -58,7 +58,7 @@ export const WithSuggestion: Story = {
 	},
 };
 
-/** With a way back: Esc cancels (e.g. answering in her own words after "Not quite"), and the hint says so. */
+/** With a way back: Esc cancels (e.g. answering in her own words after "Something else"), and the hint says so. */
 export const WithSuggestionAndCancel: Story = {
 	args: {
 		suggestion: "Do-it-yourself customers buying online, most often for vehicles more than 10 years old.",
@@ -86,7 +86,7 @@ export const WithAddMenu: Story = {
 				</DropdownMenuItem>
 				<DropdownMenuItem>
 					<Folder aria-hidden />
-					Add from library
+					Add from My library
 				</DropdownMenuItem>
 				<DropdownMenuItem>
 					<Zap aria-hidden />

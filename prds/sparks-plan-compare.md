@@ -1,9 +1,9 @@
 <!--
 Created: Nov 21, 2026
 Created by: Julio Caunedo
-Last updated: Nov 23, 2026
-Latest update: "Generate prototype" on another direction, after Plan is done, builds it at once as another path, with no "Build it?" first. Why: the button already says what she wants; asking again made her say it twice.
-Recent updates: that build happens in Prototype's conversation. "What we'll build" is approved with "Build it". "Generate prototype" before Plan is done shows Sparks's progress, then what it built, and "Done. Your plan is finished" comes with it. The directions stay as cards in Plan's conversation, with their actions; there's no separate plan document, and no quick replies under them.
+Last updated: Nov 30, 2026
+Latest update: "Not quite", under every question card and summary, is now "Something else"; it works the same. Why: it reads as offering another answer, not as telling Sparks it's wrong.
+Recent updates: "Generate prototype" on another direction, after Plan is done, builds it at once as another path, with no "Build it?" first. That build happens in Prototype's conversation.
 Scope: the Compare part of Plan, the last of Plan's five parts: what happens once Dana picks a direction, the Chosen direction ("What we'll build") it adds to the concept, and how Plan finishes.
 Purpose: defines how Dana picks one direction for stated reasons, with the trade-offs in view, before anything is built.
 -->
@@ -13,7 +13,7 @@ Purpose: defines how Dana picks one direction for stated reasons, with the trade
 **Location:** the fifth and last part of Plan ([sparks.md](sparks.md), "Plan"). The conversation reaches it as soon as Dana picks a direction (~~approves the directions to compare~~) ([sparks-plan-generate-directions.md](sparks-plan-generate-directions.md), "Finishing this part"). She can come back to it by asking Sparks, or, once Plan is done, from the plan ("Let's look at the comparison again").
 **Audience:** experienced AutoParts Co. employees who know the business but aren't designers or engineers. The reference user is Dana, a Senior Product Manager.
 **Description:** the part of Plan where Dana's pick becomes "What we'll build": Sparks drafts, in one card, the direction, why it's the one, what we believe it will achieve, what it gives up, the others and what to check, and asks one question. Her yes finishes Plan.
-**Status:** defined. Built as a reference layout: after ~~"Yes, go with it" (or another direction's name)~~ a direction's name or "Yes, go with it", typed, the "What we'll build" card (`ChosenCard`) and ~~"Ready for me to build it?"~~, with "Build it" and "Not quite"; "Build it" marks it "In your concept" and finishes Plan (`SparksWorkspace`). Not built: opening Prototype, and changing the card from what she types after "Not quite".
+**Status:** defined. Built as a reference layout: after ~~"Yes, go with it" (or another direction's name)~~ a direction's name or "Yes, go with it", typed, the "What we'll build" card (`ChosenCard`) and ~~"Ready for me to build it?"~~, with "Build it" and "Something else"; "Build it" marks it "In your concept" and finishes Plan (`SparksWorkspace`). Not built: opening Prototype, and changing the card from what she types after "Something else".
 
 ---
 
@@ -39,7 +39,7 @@ This part starts when Dana ~~answers Sparks's pick~~ picks a direction in words 
 >
 > ~~**Ready for me to build it?**~~
 
-- **Quick replies:** ~~"Looks right, continue"~~ "Build it", "Not quite". ✅ **Resolved:** unlike the other summaries, which have no button, this one starts the build, so its button says so and shows as her message. "Not quite" gets "What's off? Tell me in your own words, and I'll update it." (the card can't be edited in place); her answer gets ~~"Thanks, I've updated it." and the question again~~ "Thanks, I've updated it.", then "**Here's what we'll build now:**" with the updated summary, her words worked in, and the question again.
+- **Quick replies:** ~~"Looks right, continue"~~ "Build it", "Something else". ✅ **Resolved:** unlike the other summaries, which have no button, this one starts the build, so its button says so and shows as her message. "Something else" gets "What's off? Tell me in your own words, and I'll update it." (the card can't be edited in place); her answer gets ~~"Thanks, I've updated it." and the question again~~ "Thanks, I've updated it.", then "**Here's what we'll build now:**" with the updated summary, her words worked in, and the question again.
 
   ✅ **Resolved:** after her correction, Sparks shows the updated summary before asking again. Why: "Thanks, I've updated it." alone asked her to approve a version she couldn't see.
 - **Against Sparks's pick:** choosing another is fine. Sparks says its catch once, without arguing, and puts it under what it gives up: "Got it: "Fit check at checkout". One thing to keep in mind: a warning at the last step can make some people give up the order. I've put it under what it gives up. Here's what we'll build:"
@@ -137,7 +137,7 @@ Prototype (a change beyond the direction, or asking for another direction, [spar
 | State | What shows | What Dana can do |
 | --- | --- | --- |
 | Putting it together | "Putting it together…" | Wait |
-| Ready to build | "What we'll build" and ~~"Ready for me to build it?"~~ | ~~Yes, build it~~ Build it; Not quite |
+| Ready to build | "What we'll build" and ~~"Ready for me to build it?"~~ | ~~Yes, build it~~ Build it; Something else |
 | Correcting | "What's off? Tell me in your own words, and I'll update it." | Say what's off |
 | Plan done | The card "In your concept", and the line on what comes next | Wait for the prototype |
 
@@ -153,14 +153,14 @@ What Dana says → what Sparks must do:
 | --- | --- |
 | "Yes, go with it" | Draft "What we'll build" for Sparks's pick, in the same reply, and ask ~~"Ready for me to build it?"~~ |
 | Picks another direction | Draft it for that one, say its catch once without arguing, and put it under what it gives up |
-| "Not quite" | Ask what's off, in her own words |
+| "Something else" | Ask what's off, in her own words |
 | "Let's say 60% fewer returns for this one." | Explain that the target belongs to what success looks like, and offer to change it there |
 | ~~"Looks right, continue"~~ "Build it" | Mark it in the concept, finish Plan, and say what comes next |
 
 ## Accessibility
 
 - "What we'll build" is a section named by its title, its parts a list of terms and descriptions read in order.
-- The quick replies say what they do (~~"Looks right, continue"~~ "Build it", "Not quite").
+- The quick replies say what they do (~~"Looks right, continue"~~ "Build it", "Something else").
 
 ## Acceptance Criteria
 
@@ -169,7 +169,7 @@ What Dana says → what Sparks must do:
 - The other directions appear under "Also considered", each with its effect and effort.
 - The chosen direction's assumptions appear under "Still to check".
 - The hypothesis uses the main measure and target from what success looks like and never changes them.
-- ~~"Looks right, continue"~~ "Build it" marks the card "In your concept" and finishes Plan; "Not quite" asks what's off.
+- ~~"Looks right, continue"~~ "Build it" marks the card "In your concept" and finishes Plan; "Something else" asks what's off.
 
 ## Out of scope
 

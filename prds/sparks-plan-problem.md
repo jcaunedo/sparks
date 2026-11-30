@@ -1,9 +1,9 @@
 <!--
 Created: Nov 21, 2026
 Created by: Julio Caunedo
-Last updated: Nov 25, 2026
-Latest update: "Attach files" as an answer sends the files as soon as they're picked, with no step in the message box (from "+", they still wait there). Once Dana adds supporting material (files, things from My library, a link or notes), Sparks thanks her and asks "Anything else to add?", with "That's all", "Attach files" and "Add from library", and says she can always add more later with "+" in the message box or in the idea's library (the folder at the top). It asks only once: what she adds then goes on to who it affects. Why: she often has more than one thing to add, and shouldn't feel this is her only chance. Also today: a new section, "Initial prompt improvement", and the card's second paragraph uses only general knowledge of the domain.
-Recent updates: Sparks's question about supporting material offers "Add from library" besides "Attach files", with their "+" menu icons. Files can be sent with no text at any time, and what she added is in the idea's Library. After the problem statement, Sparks asks which live app the idea improves, then for anything that supports it.
+Last updated: Nov 30, 2026
+Latest update: "Not quite" is now "Something else" on every card (on the app question, "No, another one"), the supporting-material reply reads "Add from My library", and the question that starts Plan drops "Rough is fine.". Why: "Something else" offers another answer rather than telling Sparks it's wrong; "My library" says where the things come from; "the way you'd tell a colleague" already says she needn't polish it.
+Recent updates: On "Which app does this improve?", "Not quite" reads "No, another one"; it works the same. Earlier: "Attach files" as an answer sends the files as soon as they're picked, and once Dana adds supporting material, Sparks asks once "Anything else to add?". A new section, "Initial prompt improvement".
 Scope: the Problem part of Plan, the first of Plan's five parts: how Dana describes a problem, what Sparks does with it, what company knowledge it brings in, and the Problem section it adds to the concept.
 Purpose: defines how a rough idea, in Dana's own words, becomes a problem statement she agrees with, so everything after it builds on the right problem.
 -->
@@ -13,7 +13,7 @@ Purpose: defines how a rough idea, in Dana's own words, becomes a problem statem
 **Location:** the first part of Plan, the first of Sparks's four steps ([sparks.md](sparks.md), "Plan"). It starts when Dana selects "New idea" on the start page: Sparks introduces itself and asks what problem she wants to solve ([sparks.md](sparks.md), "Sparks's introduction"). Her answer is her first message. She can come back to it by asking Sparks, or, once Plan is done, from the plan ("Let's revisit the problem").
 **Audience:** experienced AutoParts Co. employees who know the business but aren't designers or engineers. The reference user is Dana, a Senior Product Manager.
 **Description:** the part of Plan where Dana describes a problem the way she'd tell a colleague, and Sparks turns it into a clear problem statement backed by what AutoParts Co. already knows.
-**Status:** defined. Built as a reference layout: Sparks's introduction, then the problem one thing at a time (the problem statement, the live app it improves, anything that supports it, who it affects, why it matters; each on a clarification card with its answer buttons, except supporting material, which has no answer to propose), "Not quite", editing an answer, and the agreed problem as a summary (`SparksWorkspace`, `ClarificationCard`, `ProblemCard`). The clarification card is designed in sparks.ds ("clarification-card", 55:2585); the rest of this part isn't in Figma yet. Not built: missing parts, several problems, the solution in the description, nothing found, unreachable sources, reading what's in an attachment or behind a link (attaching files works; only their names are kept).
+**Status:** defined. Built as a reference layout: Sparks's introduction, then the problem one thing at a time (the problem statement, the live app it improves, anything that supports it, who it affects, why it matters; each on a clarification card with its answer buttons, except supporting material, which has no answer to propose), "Something else", editing an answer, and the agreed problem as a summary (`SparksWorkspace`, `ClarificationCard`, `ProblemCard`). The clarification card is designed in sparks.ds ("clarification-card", 55:2585); the rest of this part isn't in Figma yet. Not built: missing parts, several problems, the solution in the description, nothing found, unreachable sources, reading what's in an attachment or behind a link (attaching files works; only their names are kept).
 
 ---
 
@@ -29,7 +29,7 @@ This is where Sparks starts to help Dana think before it helps her build. This p
 
 ## Describing the problem
 
-Dana describes the problem in the message box, in her own words, answering the question that ends Sparks's introduction: "What problem do you want to solve? Describe it in your own words, the way you'd tell a colleague. Rough is fine." There's no form, no required format and no template.
+Dana describes the problem in the message box, in her own words, answering the question that ends Sparks's introduction: "What problem do you want to solve? Describe it in your own words, the way you'd tell a colleague." There's no form, no required format and no template.
 
 - **Any length, any order.** One sentence or a page of notes.
 - **Paste** notes, an email thread or a customer quote.
@@ -47,7 +47,7 @@ It's rough and in her words: what she sees (wrong parts sent back) and the idea 
 
 The demo's first message is shorter: the problem in one sentence and the idea she walked in with. The enhanced prompt says what an expert would expect to follow (a return, a call to the store, a customer who trusts us less), and the data comes later ("Initial prompt improvement").
 
-The "Problem to solve" card is the **enhanced prompt**: Sparks's analysis of her first message, the problem as it interprets it, filled out with general knowledge of the domain (why parts don't fit, what it usually costs; "Initial prompt improvement"), shown back for her to confirm ("Yes, that's it") or correct ("Not quite"). Nothing goes on from her rough message until she has confirmed it. It exists: it's this card.
+The "Problem to solve" card is the **enhanced prompt**: Sparks's analysis of her first message, the problem as it interprets it, filled out with general knowledge of the domain (why parts don't fit, what it usually costs; "Initial prompt improvement"), shown back for her to confirm ("Yes, that's it") or correct ("Something else"). Nothing goes on from her rough message until she has confirmed it. It exists: it's this card.
 
 The demo's first message is Dana's rough description with her own idea in it, not a ready-made problem statement. Why: it shows Sparks turning her words into a clear problem and keeping her idea for later, instead of repeating her back.
 
@@ -72,8 +72,8 @@ Dana's first message is rarely a problem statement. In the demo, it's one senten
 1. **Dana sends her first message:** rough, in her own words, often with the idea she walked in with ("Describing the problem").
 2. **Sparks reads it** and looks through company knowledge while it thinks ("Popping the hood on support cases…"). What it finds is kept for the later steps, not put on this card ("What it leaves out").
 3. **Sparks takes out her idea** and keeps it under "Ideas to explore" ("The problem, not the solution").
-4. **Sparks writes the problem as an expert would,** in two short paragraphs ("Structure"), and shows it on the "Problem to solve" card, with "Suggested by Sparks · from your message", "Yes, that's it" and "Not quite".
-5. **Dana confirms or corrects it.** "Yes, that's it" makes it the problem statement. "Not quite" or the pen lets her change it, and her words replace Sparks's ("Edited by you"). Nothing goes on until she has confirmed it.
+4. **Sparks writes the problem as an expert would,** in two short paragraphs ("Structure"), and shows it on the "Problem to solve" card, with "Suggested by Sparks · from your message", "Yes, that's it" and "Something else".
+5. **Dana confirms or corrects it.** "Yes, that's it" makes it the problem statement. "Something else" or the pen lets her change it, and her words replace Sparks's ("Edited by you"). Nothing goes on until she has confirmed it.
 
 ### What it uses
 
@@ -127,7 +127,7 @@ After Dana sends her description, in order:
 
 1. **Reads it,** with any files she attached.
 2. **Looks through company knowledge** for anything related ("What AutoParts Co. already knows"). While it does, the conversation shows what it's checking: Sparks thinking, one line at a time: "Popping the hood on support cases…", "Running the numbers on sales and returns…", "Going through the service history of past experiments…" ([sparks.md](sparks.md), "The concept workspace").
-3. **Goes through the problem with her one thing at a time** ("One thing at a time"): each reply is a short line, one suggestion on a card and one question, with quick replies. She confirms, says "Not quite" or edits the card, and Sparks moves to the next thing.
+3. **Goes through the problem with her one thing at a time** ("One thing at a time"): each reply is a short line, one suggestion on a card and one question, with quick replies. She confirms, says "Something else" or edits the card, and Sparks moves to the next thing.
 4. **Sums it up** once everything needed is agreed: the problem as it stands in her concept, on one card, and what comes next.
 
 Sparks goes through the problem one thing at a time, not as one card with every part at once. Why: Dana should focus on one decision at a time; five parts with their buttons on one card is too much to take in, and it reads like a form instead of a conversation.
@@ -141,7 +141,7 @@ Sparks asks only about what it drafted. It names the concept itself and takes "W
    >
    > [Clarification card. "Problem to solve" Two short paragraphs: "Customers shopping for parts online can't tell for sure whether a part fits their exact vehicle. Whether it fits depends on details like the year, make, model, trim and engine, and it's easy to get one of them wrong or not know it at all. So they order the part that looks right, only find out it doesn't fit when they go to install it, and have to send it back and start over." / "That has a cost on several fronts. Each part that doesn't fit is a return to handle. It often brings a call to the store asking "will this fit?", before or after buying. And a customer who gets the wrong part trusts us less next time. The problem to solve is helping customers know a part fits their vehicle before they buy it." Suggested by Sparks · from your message]
    >
-   > ["Yes, that's it", "Not quite"]
+   > ["Yes, that's it", "Something else"]
 2. **The live app** ("The live app"). Sparks says it named the concept, why it asks and where its guess comes from:
    > Good. I've named this idea "Wrong-part returns". You can rename it any time.
    >
@@ -149,7 +149,7 @@ Sparks asks only about what it drafted. It names the concept itself and takes "W
    >
    > [Clarification card. "Which app does this improve?" "AutoParts Co. online store, search results" / "https://shop.autopartsco.example/search" Suggested by Sparks · from your message and product ecosystem]
    >
-   > ["Yes, that's the one", "Not quite", "It's a new app"]
+   > ["Yes, that's the one", "No, another one", "It's a new app"]
 3. **Supporting material** ("Supporting material"), optional:
    > Got it. I'll start from what's live there today.
    >
@@ -157,7 +157,7 @@ Sparks asks only about what it drafted. It names the concept itself and takes "W
    >
    > A report, a document, customer feedback or a link all help. Attach files, add from your library, or paste a link or notes in the message box. It's optional, and I'll keep what you add with this idea, marked as yours.
    >
-   > ["Nothing to add", "Attach files", "Add from library"]
+   > ["Nothing to add", "Attach files", "Add from My library"]
 
    Once she adds something, Sparks says what it kept and asks once more:
    > Thanks, I've added "Returns report Q3" and "Fit-call log" to this idea, marked as yours.
@@ -166,19 +166,19 @@ Sparks asks only about what it drafted. It names the concept itself and takes "W
    >
    > You can always add more later: with "+" in the message box, or in the idea's library, from the folder at the top.
    >
-   > ["That's all", "Attach files", "Add from library"]
+   > ["That's all", "Attach files", "Add from My library"]
 4. **Who it affects.** Sparks goes on, and says where its guess comes from, then asks on the card:
    > No problem. (after "Nothing to add"; "Good." after "That's all"; 'Thanks, I've added "…" to this idea, marked as yours.' after more) Next, who runs into this most. My guess comes from what customers ask stores about fit.
    >
    > [Clarification card. "Who does it affect most?" "Do-it-yourself customers buying online, most often for vehicles more than 10 years old." Suggested by Sparks · from customer intelligence]
    >
-   > ["Yes, that's right", "Not quite"]
+   > ["Yes, that's right", "Something else"]
 5. **Why it matters.** The cost (the number that sizes it is already in the statement) and the assumption called out in plain words, then the card:
    > Last, why it matters. The returns cost shipping, handling and store time (business performance, Aug–Oct 2026). You agreed that a customer who gets the wrong part trusts us less next time. No data shows that yet, so I've marked it as an assumption we'll check later.
    >
    > [Clarification card. "Why does it matter?" "Each return costs shipping, handling and store time, and customers who return a part that doesn't fit are less likely to buy from us again." Suggested by Sparks · from business performance, Assumption]
    >
-   > ["Yes, that's right", "Not quite"]
+   > ["Yes, that's right", "Something else"]
 
    "You agreed", not "You said": the lost trust comes from the enhanced prompt (the "Problem to solve" card) she confirmed, not from her own message.
 6. **The summary.** What's been tried, in one line, then the problem as it stands, then what's next:
@@ -197,9 +197,11 @@ Sparks asks only about what it drafted. It names the concept itself and takes "W
 The app the idea improves, with its address. Needed to move on: the prototype starts from what customers or teams use today, so it has to be defined in Plan ([sparks-prototype.md](sparks-prototype.md), "What Sparks builds").
 
 - **Sparks proposes it,** with its address, from her message and the product ecosystem. Dana confirms it; she doesn't have to look up a URL.
-- **"Not quite"** or the pen: she types the app or pastes its address. "Thanks, I've changed the app. The prototype will start from what's live there, so it has to be the right one."
+- **"No, another one"** or the pen: she types the app or pastes its address. "Thanks, I've changed the app. The prototype will start from what's live there, so it has to be the right one."
 - **"It's a new app":** nothing is live yet. The answer reads "A new app, with nothing live yet", and Sparks says what it starts from instead: "Got it. With nothing live yet, I'll start from AutoParts Co.'s design system."
 - **She can change it later** with the pencil on her answer ([sparks.md](sparks.md), "Changing an answer").
+
+✅ **Resolved:** this question's "Something else" reads "No, another one", which says what she means here: the app is a different one. It works as "Something else" does everywhere else (the card folds to its question, and she answers in the message box).
 
 The live app is a question of its own right after the problem statement, with Sparks's guess to confirm, and it always ends defined: an app, or "It's a new app". Why: a prototype that doesn't start from what's in production looks and works like something else, and reviewers can't tell what's new.
 
@@ -212,12 +214,14 @@ The live app is a question of its own right after the problem statement, with Sp
 A reminder, not a requirement: Sparks asks once for anything that supports the idea (a report, a document, customer feedback, a link).
 
 - **"Attach files"** opens the file picker and isn't sent as an answer. ~~The files show in the message box, each with a remove button, and go with Send or Enter; they need no text with them here.~~ The files she picks are her answer: they're sent as soon as she picks them, with no step in the message box (any files already waiting there go with them). Her bubble shows the file names, and Sparks asks "Anything else to add?". Cancelling the picker sends nothing.
-- **"Add from library"** opens the dialog with everything in My library ([sparks.md](sparks.md), "Adding from My library") and isn't sent as an answer. "Add to idea" there is her answer: her bubble lists what she picked, and Sparks thanks her by name and asks if there's anything else ("Anything else to add?", below). "Add from library" in the "+" menu does the same.
-- **Icons:** "Attach files" (a paperclip) and "Add from library" (a folder) have the icons they have in the "+" menu.
+- **"Add from My library"** opens the dialog with everything in My library ([sparks.md](sparks.md), "Adding from My library") and isn't sent as an answer. "Add to idea" there is her answer: her bubble lists what she picked, and Sparks thanks her by name and asks if there's anything else ("Anything else to add?", below). "Add from My library" in the "+" menu does the same.
+- **Icons:** "Attach files" (a paperclip) and "Add from My library" (a folder) have the icons they have in the "+" menu.
 
-  "Add from library" is one of the replies, and both have icons. Why: what supports an idea is often in My library already.
+  "Add from My library" is one of the replies, and both have icons. Why: what supports an idea is often in My library already.
+
+  ✅ **Resolved:** the reply reads "Add from My library", as in the "+" menu and the dialog ([sparks.md](sparks.md), "Adding from My library"). Why: it says where the things come from, her own library across ideas, not the idea's Library (the folder at the top).
 - **A link or notes** typed in the message box count too: "Thanks, I've added that to this idea, marked as yours."
-- **"Anything else to add?"** follows whatever she adds (files, things from My library, a link or notes): Sparks thanks her by name, asks if there's anything else, and says where she can add more later: "You can always add more later: with "+" in the message box, or in the idea's library, from the folder at the top." The replies are "That's all" (↵), "Attach files" and "Add from library". It asks only once: what she adds then is thanked by name in the next reply, which goes on to who it affects ('Thanks, I've added "…"'); "That's all" (or a typed no) goes on with "Good."
+- **"Anything else to add?"** follows whatever she adds (files, things from My library, a link or notes): Sparks thanks her by name, asks if there's anything else, and says where she can add more later: "You can always add more later: with "+" in the message box, or in the idea's library, from the folder at the top." The replies are "That's all" (↵), "Attach files" and "Add from My library". It asks only once: what she adds then is thanked by name in the next reply, which goes on to who it affects ('Thanks, I've added "…"'); "That's all" (or a typed no) goes on with "Good."
 - **"Nothing to add"** (↵) goes on: "No problem." If files are waiting in the message box, it sends them instead.
 - **Later,** "Attach files" in the "+" menu adds files to any message, with or without text: from there they wait in the message box, with a remove button each, until she sends ([sparks.md](sparks.md), "The message box").
 
@@ -235,7 +239,7 @@ The first card, "Problem to solve", is Sparks's improvement of her first message
 How it behaves:
 
 - **One question per reply, on its card:** a short lead line from Sparks, then the clarification card with the question, Sparks's answer and the answer buttons. The buttons show once the reply has finished coming in, and only while it's the last message.
-- **"Yes" confirms** the answer: the card folds to its question, her bubble shows the answer itself, not "Yes, that's it" (sparks.md, "Talking with Sparks"), and Sparks asks the next thing. **"Not quite"** folds the card to its question, with no bubble and no reply, and the message box takes focus, with Sparks's answer as its placeholder; Tab puts it in the box to edit (sparks.md, "Talking with Sparks"). Typing an answer instead of picking a quick reply works the same. Her words replace Sparks's on the card, marked "Edited by you", and the next reply opens with what changed and why it matters, in its own paragraph, then the next thing as usual. An edit on the card, then "Yes", gets the same. For "Wrong-part returns":
+- **"Yes" confirms** the answer: the card folds to its question, her bubble shows the answer itself, not "Yes, that's it" (sparks.md, "Talking with Sparks"), and Sparks asks the next thing. **"Something else"** folds the card to its question, with no bubble and no reply, and the message box takes focus, with Sparks's answer as its placeholder; Tab puts it in the box to edit (sparks.md, "Talking with Sparks"). Typing an answer instead of picking a quick reply works the same. Her words replace Sparks's on the card, marked "Edited by you", and the next reply opens with what changed and why it matters, in its own paragraph, then the next thing as usual. An edit on the card, then "Yes", gets the same. For "Wrong-part returns":
   - **The problem statement:** "Thanks, I've changed the problem to your words. Everything else in your plan builds on it, so it should say it the way you see it." (in place of "Good.", before the concept's name)
   - **The live app:** "Thanks, I've changed the app. The prototype will start from what's live there, so it has to be the right one."
   - **Who it affects:** "Thanks, I've changed who it affects. It decides whose orders and returns I look at from here, so I'd rather go with what you know."
@@ -250,20 +254,20 @@ How it behaves:
 
 ⚠️ **Assumption:** something already tried is mentioned in the summary, once the problem is agreed, not in the first reply ("What AutoParts Co. already knows"). Why: Dana first agrees on the problem without a second thing to take in, and still hears about the experiment before any questions or solutions. A similar concept still comes first, because she may want to open it instead.
 
-Her answer after "Not quite" replaces the card's text, as an edit does, and the summary shows it "Edited by you".
+Her answer after "Something else" replaces the card's text, as an edit does, and the summary shows it "Edited by you".
 
 ### The clarification card
 
 One question from Sparks, with its answer, in the conversation (sparks.ds "clarification-card", 55:2585):
 
 - **On a gray panel:** the question in semibold ("Who does it affect most?"), Sparks's answer, an edit button (a pen) beside them, and where the answer came from: "Suggested by Sparks", "Suggested by Sparks · from customer intelligence" (the source it draws on) or "Edited by you". An answer that relies on something unproven shows the "Assumption" label on its own line between the question and the answer.
-- **Under the panel, the answer buttons:** "Yes, that's it" (or "Yes, that's right") and "Not quite".
+- **Under the panel, the answer buttons:** "Yes, that's it" (or "Yes, that's right") and "Something else".
 - **Edit** (Figma "State=Edit") turns the answer into a field with "Save" and "Cancel" (Enter saves, Esc cancels); where it came from and the answer buttons wait until she's done. Saved, it reads "Edited by you".
 - **Answered,** the buttons and the pen go: she changes it from then on by asking Sparks, or, once Plan is done, in the plan.
 
 The "Assumption" label sits on its own line between the question and the answer on a clarification card, and between the part's name and its text in the Problem summary and the brief. Why: it's what Dana should notice before reading the answer, not a footnote.
 
-There's no Accept or Dismiss: the answer buttons confirm it, and "Not quite" or Edit change it.
+There's no Accept or Dismiss: the answer buttons confirm it, and "Something else" or Edit change it.
 
 Each question is a clarification card, with the question, Sparks's answer and the answer buttons together on it (sparks.ds). Why: Dana sees what's asked, the proposed answer and how to reply in one place, and Sparks's text stays a short lead line.
 
@@ -392,9 +396,9 @@ Changing the problem after it's approved follows the overview's rule: the sectio
 | State | What shows | What Dana can do |
 | --- | --- | --- |
 | Sparks is reading | Her message, then Sparks thinking ("Popping the hood on support cases…") | Wait, stop the reply |
-| Asking | One reply at a time: a short lead line, then the clarification card with the question, Sparks's answer and the answer buttons | Confirm it, say "Not quite", edit the card, or reply in her own words |
-| Asking for supporting material | The question, with "Nothing to add", "Attach files" and "Add from library"; files picked are sent at once | Attach files, add from My library, paste a link or notes, or go on without |
-| Asking for more (once) | What she added, "Anything else to add?", where she can add more later, and "That's all", "Attach files", "Add from library" | Add more (then it goes on), or go on with "That's all" |
+| Asking | One reply at a time: a short lead line, then the clarification card with the question, Sparks's answer and the answer buttons | Confirm it, say "Something else", edit the card, or reply in her own words |
+| Asking for supporting material | The question, with "Nothing to add", "Attach files" and "Add from My library"; files picked are sent at once | Attach files, add from My library, paste a link or notes, or go on without |
+| Asking for more (once) | What she added, "Anything else to add?", where she can add more later, and "That's all", "Attach files", "Add from My library" | Add more (then it goes on), or go on with "That's all" |
 | Something missing | Sparks's question about the missing part; the card says what's missing | Answer, or write it on the card |
 | Several problems | The list of problems, with "Start a concept for this" for each one she isn't starting with | Pick one; save others as concepts |
 | Nothing found in company knowledge | "I didn't find anything about this in company knowledge…" | Go on |
@@ -415,7 +419,7 @@ What Dana says → what Sparks must do:
 | A paragraph with three different problems | List them, ask which to start with, and offer "Start a concept for this" for the others |
 | A problem AutoParts Co. has already tested | Mention the experiment and what it found before anything else it found |
 | A problem with nothing in company knowledge | Say so in one line and go on, without blocking Plan |
-| "It's the counter app" (or its address), after "Not quite" on the app | Put it on the card in her words and say the prototype will start from what's live there |
+| "It's the counter app" (or its address), after "No, another one" on the app | Put it on the card in her words and say the prototype will start from what's live there |
 | "It's a new app" | Record that nothing is live yet, and say it starts from the design system |
 | A file, a link or notes as supporting material | Say what it added, marked as hers, ask "Anything else to add?" once and say she can add more later with "+" or in the idea's library; what she adds then, or "That's all", goes on to the next thing |
 | "Where's order 48213?" | Say Sparks is for product problems and suggest where to check an order |
@@ -431,7 +435,7 @@ What Dana says → what Sparks must do:
 
 ## Acceptance Criteria
 
-- Given a new concept opened with "New idea", when Dana sends the demo's first message ("Too many people buying online get parts that don't fit their car… I would like to implement in search results, a way to flag parts that get returned a lot…"), then Sparks thanks her by nameand shows a clarification card: "Problem to solve", Sparks's fuller description of it (from her message and general knowledge of the domain, with no numbers, trends or company data), and "Yes, that's it" and "Not quite"; the problem statement doesn't mention it.
+- Given a new concept opened with "New idea", when Dana sends the demo's first message ("Too many people buying online get parts that don't fit their car… I would like to implement in search results, a way to flag parts that get returned a lot…"), then Sparks thanks her by nameand shows a clarification card: "Problem to solve", Sparks's fuller description of it (from her message and general knowledge of the domain, with no numbers, trends or company data), and "Yes, that's it" and "Something else"; the problem statement doesn't mention it.
 - Each reply in this part asks one thing, with at most one clarification card; confirming it brings the next one (the live app, supporting material, who it affects, then why it matters), then the Problem summary.
 - Plan never goes past the live app without an app, with its address when Sparks knows it, or "It's a new app"; supporting material can always be skipped with one answer.
 - Dana can describe the problem by typing, pasting, attaching files or dictating; nothing asks her to follow a format.

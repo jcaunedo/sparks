@@ -8,7 +8,7 @@ import { sampleIntoNext } from "./sample-section";
  */
 
 /** The answers to the goal: it's Dana's call, so there's no "I'm not sure". */
-export const sampleSuccessReplies = ["Yes, that's right", "Not quite"];
+export const sampleSuccessReplies = ["Yes, that's right", "Something else"];
 
 /**
  * The first question, asked in the reply that puts the brief in the concept: the goal, drafted from the brief, with no
@@ -47,10 +47,10 @@ export const sampleSuccessMeasureSuggestion: SparksSuggestion = {
 export const sampleSuccessRepeatMeasure = "More repeat purchases from customers whose part didn't fit.";
 
 /** The answers to the main measure: Sparks's pick, the other candidate, or something else. */
-export const sampleSuccessMeasureReplies = ["Yes, that's right", "Repeat purchases instead", "Not quite"];
+export const sampleSuccessMeasureReplies = ["Yes, that's right", "Repeat purchases instead", "Something else"];
 
 /**
- * After a correction (her words after "Not quite", or an edit on the card): what changed and why it matters, in its own
+ * After a correction (her words after "Something else", or an edit on the card): what changed and why it matters, in its own
  * paragraph before the next question (prds/sparks-plan-define-success.md, "Answering").
  */
 const successChanges = {
@@ -89,7 +89,7 @@ export function sampleSuccessMeasureReply(answer: SuccessAnswer): SparksReply {
 }
 
 /** The answers to the target: it's Dana's call, like the goal. */
-export const sampleSuccessTargetReplies = ["Yes, that's right", "Not quite"];
+export const sampleSuccessTargetReplies = ["Yes, that's right", "Something else"];
 
 /**
  * The third question, after the main measure: the target and by when. For the returns, Sparks aims lower than the
@@ -143,7 +143,7 @@ export function sampleSuccessTargetReply(answer: SuccessAnswer): SparksReply {
 }
 
 /** The answers to what must not get worse. */
-export const sampleSuccessNotWorseReplies = ["Yes, that's right", "Not quite"];
+export const sampleSuccessNotWorseReplies = ["Yes, that's right", "Something else"];
 
 /**
  * The fourth and last question, after the target: what must not get worse. Solution-free, from the brief's costs and

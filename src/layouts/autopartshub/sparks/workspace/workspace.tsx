@@ -78,7 +78,7 @@ type SparksUserMessage = {
 	text: string;
 	/** The files she attached, by name. With no text, the message is only its files. */
 	attachments?: string[];
-	/** What she added from My library ("Add from library"): shown as the files are. */
+	/** What she added from My library ("Add from My library"): shown as the files are. */
 	fromLibrary?: LibraryPick[];
 };
 
@@ -99,7 +99,7 @@ type SparksSuggestion = {
 	confirmed?: boolean;
 	/** She answered "I'm not sure": it stays Sparks's guess, as an assumption, not confirmed by her. */
 	unsure?: boolean;
-	/** "Not quite": the card folds to its question, and she answers it in the message box. */
+	/** "Something else": the card folds to its question, and she answers it in the message box. */
 	answering?: boolean;
 	/**
 	 * Sparks's answer as it first suggested it, before her answer replaced or edited it: what the card shows again while
@@ -135,13 +135,14 @@ function MessageFiles({ files = [], fromLibrary = [], spaced }: { files?: string
 	);
 }
 
-/** Quick replies that don't answer a question card: the card stays until she answers it. */
-const notAnswers = new Set(["Not quite"]);
+/** Quick replies that don't answer a question card: the card stays until she answers it. "No, another one" is the app
+ * question's "Something else". */
+const notAnswers = new Set(["Something else", "No, another one"]);
 
 /**
  * What Dana's message shows. Answering a question card with a quick reply ("Yes, that's right", or another answer Sparks
  * offered, such as "Repeat purchases instead"), her bubble shows the answer itself, as it ended on the card (with her
- * edit, if she made one), and the card folds to its question (prds/sparks.md, "Talking with Sparks"). "Not quite" and
+ * edit, if she made one), and the card folds to its question (prds/sparks.md, "Talking with Sparks"). "Something else" and
  * "I'm not sure" show as she said them.
  */
 function userMessageText(messages: SparksMessage[], index: number) {
@@ -212,7 +213,7 @@ type SparksReply = {
 	 */
 	attachReply?: string;
 	/**
-	 * The quick reply that opens "Add from library" instead of being sent. What she adds from
+	 * The quick reply that opens "Add from My library" instead of being sent. What she adds from
 	 * there, with this reply or the "+" menu, is her answer.
 	 */
 	libraryReply?: string;
@@ -225,9 +226,9 @@ type SparksMessage = SparksUserMessage | SparksReply;
 type AnswerChange = {
 	/** The quick reply she picked, if she picked one ("Yes, that's right", "Repeat purchases instead"). */
 	selected?: string;
-	/** Her own words, if she answered in them (typed after "Not quite", or an edit on the card). */
+	/** Her own words, if she answered in them (typed after "Something else", or an edit on the card). */
 	own?: string;
-	/** "Not quite": the card folds to its question, and she types her new answer in the message box. */
+	/** "Something else": the card folds to its question, and she types her new answer in the message box. */
 	answering: boolean;
 	onReply: (reply: string) => void;
 	/** An edit on the card, saved: her new answer, in her words. */
@@ -239,7 +240,7 @@ type AnswerChange = {
 /**
  * The question she's changing her answer to, open again where it was asked (prds/sparks.md, "Changing an answer"):
  * "Changing your answer" and "Keep my answer" above it, then its card as Sparks first asked it, Sparks's answer and its
- * replies, the one she picked before with a check. After "Not quite", the card folds to its question while she types.
+ * replies, the one she picked before with a check. After "Something else", the card folds to its question while she types.
  */
 function ChangingAnswer({ suggestion, replies, change }: { suggestion: SparksSuggestion; replies: string[]; change: AnswerChange }) {
 	return (
@@ -422,7 +423,7 @@ function SparksReplyView({
 						) : changing ? (
 							<ChangingAnswer suggestion={part.suggestion} replies={reply.quickReplies ?? []} change={changing} />
 						) : part.suggestion.confirmed || part.suggestion.answering ? (
-							// Answered, or "Not quite": the card folds to its question; her answer is (or goes) in her bubble.
+							// Answered, or "Something else": the card folds to its question; her answer is (or goes) in her bubble.
 							<AssistantMessage text={`**${part.suggestion.question}**`} />
 						) : (
 							<ClarificationCard
@@ -498,7 +499,7 @@ type SparksWorkspaceProps = {
 	/** Dana edited a suggestion on its card: the reply it's in and which part it fills. */
 	onSuggestionEdit?: (replyId: string, part: string, text: string) => void;
 	/**
-	 * Esc in the message box after "Not quite": she won't answer in her own words after all. Clear `answering` on the last
+	 * Esc in the message box after "Something else": she won't answer in her own words after all. Clear `answering` on the last
 	 * reply's suggestion, so its card opens again with its replies (prds/sparks.md, "Talking with Sparks").
 	 */
 	onAnswerCancel?: () => void;
@@ -539,7 +540,7 @@ type SparksWorkspaceProps = {
 	 * instead of starting there: right after "Add Plan", so the filled-in Plan goes by. Reduced motion: it starts there.
 	 */
 	glideToLatest?: boolean;
-	/** "My library", for "Add from library" (the "+" menu, a `libraryReply`), a dialog to search it and add to the idea; what she adds is sent (`onSend`'s `fromLibrary`). */
+	/** "My library", for "Add from My library" (the "+" menu, a `libraryReply`), a dialog to search it and add to the idea; what she adds is sent (`onSend`'s `fromLibrary`). */
 	myLibrary?: Pick<LibraryDialogProps, "assets" | "now">;
 	/**
 	 * "Comments" in the header: it opens the Comments panel with the reviewers' feedback (`reviewers`, empty before Review).
@@ -902,7 +903,7 @@ function sparksIntroduction(firstName: string) {
 We start with Plan: we'll define the problem, agree on what success looks like, and choose the direction to prototype. Then I'll build it, test it, and help you take it to the teams who decide.
 
 **What problem do you want to solve?**
-Describe it in your own words, the way you'd tell a colleague. Rough is fine.`;
+Describe it in your own words, the way you'd tell a colleague.`;
 }
 
 /** How the workspace is laid out: the conversation alone, beside a preview, two panels without it, or a step's empty state. */
@@ -1202,7 +1203,7 @@ function SparksWorkspace({
 		sendOnPick.current = sendNow;
 		fileInputRef.current?.click();
 	};
-	// "Add from library": the dialog with everything in My library.
+	// "Add from My library": the dialog with everything in My library.
 	const [pickingFromLibrary, setPickingFromLibrary] = React.useState(false);
 	// The images she picked, by file name, to open from Library: in this tab only (nothing is uploaded).
 	const [images, setImages] = React.useState<Record<string, string>>({});
@@ -1226,7 +1227,7 @@ function SparksWorkspace({
 	const [draft, setDraft] = React.useState("");
 	const fillDraft = (text: string) => setDraft(text);
 
-	// "Not quite" on a question card: the question stays open, and the message box is ready for her answer.
+	// "Something else" on a question card: the question stays open, and the message box is ready for her answer.
 	const composerRef = React.useRef<HTMLTextAreaElement>(null);
 	// Toasts sit bottom center, just above the message box (12px over it), so they never cover what she's typing; they
 	// follow the box as it grows. Without the box on screen (it's hidden), Sonner's own 24px from the bottom.
@@ -1293,7 +1294,7 @@ function SparksWorkspace({
 	React.useEffect(() => {
 		if (answering) composerRef.current?.focus();
 	}, [answering]);
-	// Esc after "Not quite": the card opens again, and focus goes back to its "Not quite", where she was.
+	// Esc after "Something else": the card opens again, and focus goes back to its "Something else", where she was.
 	const refocusNotQuite = React.useRef(false);
 	const cancelAnswer = () => {
 		refocusNotQuite.current = true;
@@ -1349,7 +1350,7 @@ function SparksWorkspace({
 				onKeep: closeChange,
 			}
 		: undefined;
-	// "Not quite" while changing: the message box is ready for her new answer.
+	// "Something else" while changing: the message box is ready for her new answer.
 	React.useEffect(() => {
 		if (changing?.answering) composerRef.current?.focus();
 	}, [changing?.answering]);
@@ -1989,7 +1990,7 @@ const libraryOpen = sidePanel === "library";
 						suggestion={changing?.answering ? (changeAsk?.suggestion.suggested ?? changeAsk?.suggestion.text) : offeredAnswer}
 						onSuggestionAccept={setDraft}
 						onCancel={
-							// Changing an answer: Esc after "Not quite" opens its card again; otherwise she keeps her answer.
+							// Changing an answer: Esc after "Something else" opens its card again; otherwise she keeps her answer.
 							changing
 								? () => {
 										setDraft("");
@@ -2013,7 +2014,7 @@ const libraryOpen = sidePanel === "library";
 								{/* A dialog with everything in My library (prds/sparks.md, "Adding from My library"). */}
 								<DropdownMenuItem onSelect={() => setPickingFromLibrary(true)}>
 									<Folder aria-hidden />
-									Add from library
+									Add from My library
 								</DropdownMenuItem>
 								<DropdownMenuItem>
 									<Zap aria-hidden />

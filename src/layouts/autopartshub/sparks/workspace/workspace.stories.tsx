@@ -36,6 +36,7 @@ import {
 	sampleProblemNameFrom,
 	sampleProblemNewApp,
 	sampleProblemNewAppText,
+	sampleProblemOtherApp,
 	sampleProblemNotQuiteReply,
 	sampleProblemStatementReply,
 	sampleProblemSummaryFrom,
@@ -342,7 +343,7 @@ const confirm = (message: SparksMessage, assumption = false): SparksMessage =>
 type ClarifyPart = "brief-today" | "brief-why" | "brief-limits";
 
 /**
- * How Dana answered each Clarify question, for the brief: the first answer she gave after it (past "Not quite"). Her
+ * How Dana answered each Clarify question, for the brief: the first answer she gave after it (past "Something else"). Her
  * own words, or an edit on the card, make it hers; "I'm not sure" leaves Sparks's guess an assumption.
  */
 function clarifyAnswers(messages: SparksMessage[]) {
@@ -353,7 +354,7 @@ function clarifyAnswers(messages: SparksMessage[]) {
 			if (part.kind !== "suggestion" || !part.suggestion.part.startsWith("brief-")) continue;
 			const reply = messages
 				.slice(index + 1)
-				.find((m) => m.from === "user" && m.text !== "Not quite");
+				.find((m) => m.from === "user" && m.text !== "Something else");
 			if (!reply || reply.from !== "user") continue;
 			const { suggestion } = part;
 			answers[suggestion.part as ClarifyPart] =
@@ -430,12 +431,12 @@ const answerSuggestion = (message: SparksMessage, suggestion: SparksSuggestion, 
 	return confirmed ? confirm(updated) : updated;
 };
 
-/** A typed yes, or a typed no, to "What we'll build": short, with nothing else in it ("looks right", "yes, build it", "not quite"). */
+/** A typed yes, or a typed no, to "What we'll build": short, with nothing else in it ("looks right", "yes, build it", "not quite"; "Something else", its button). */
 const yesPattern = /^\s*(?:(?:yes|yep|ok|okay|sure|great|perfect)[\s,.!]*)?(?:continue|looks (?:right|good)(?:, continue)?|that's (?:it|right)|sounds good|go ahead|build it|yes|yep|ok|okay|sure|great|perfect)?[\s.!]*$/i;
-const noPattern = /^\s*(?:not quite|no|nope|not really)[\s.!]*$/i;
+const noPattern = /^\s*(?:something else|not quite|no|nope|not really)[\s.!]*$/i;
 
 /**
- * Her words after "Not quite", applied to Sparks's suggestion: starting "Add…" ("Add that also…", "Also…", "And also…", "Yes, and also…", "Plus…", "Include…"), they're
+ * Her words after "Something else", applied to Sparks's suggestion: starting "Add…" ("Add that also…", "Also…", "And also…", "Yes, and also…", "Plus…", "Include…"), they're
  * added to it; anything else replaces it. The live AI would rewrite the answer whole; the demo appends her addition as a
  * sentence (prds/sparks.md, "Talking with Sparks").
  */
@@ -457,7 +458,7 @@ const askedSuggestion = (message: SparksMessage): SparksSuggestion | undefined =
 };
 
 /**
- * Confirms the question being answered; with her words (typed after "Not quite"), they replace the suggestion on its
+ * Confirms the question being answered; with her words (typed after "Something else"), they replace the suggestion on its
  * card, or are added to it when they start "Add…" (`applyHerWords`), marked "Edited by you".
  */
 const withAnswer = (
@@ -478,7 +479,7 @@ const withAnswer = (
  * Prototype, Storybook only: the scripted demo path (prds/sparks.md, "The demo"). Dana's description starts Plan's
  * Problem part, one thing at a time: the problem statement, the live app it improves, anything that supports it
  * (optional), who it affects, why it matters, then the summary,
- * which goes in the concept, the zigzag divider and Clarify's first question, in the same reply. The first quick reply confirms and moves on; "Not quite" asks what's
+ * which goes in the concept, the zigzag divider and Clarify's first question, in the same reply. The first quick reply confirms and moves on; "Something else" asks what's
  * off, and her answer moves on; "I'm not sure" (Clarify) keeps Sparks's guess as an assumption. Sparks names the concept
  * after she confirms the problem statement. Each Clarify question after the first ("Why does it happen?", then "What
  * does a solution have to work around?") opens with how Sparks took the last answer; after the last, Sparks shows the
@@ -492,7 +493,7 @@ const withAnswer = (
  * on to all four directions at once, its recommendation above them,
  * Sparks's pick first. A card's "Generate prototype" picks it and starts building; typed, "Yes, go with it" or a direction's
  * name brings "What we'll build", drafted in one go; anything else points back to the cards. "Build it" finishes
- * Plan; "Not quite" asks what's off, and her correction brings the question again.
+ * Plan; "Something else" asks what's off, and her correction brings the question again.
  */
 /** The decision as recorded: who decided, what, why and when. */
 type ReviewDecisionRecord = ReviewDecision & { owner: string; date: string };
@@ -1795,7 +1796,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 		const answeringAsk = last?.from === "sparks" && Boolean(last.quickReplies);
 		// What she sends with it, by name: files, and what she picked from My library.
 		const sentNames = [...(attachments ?? []), ...(fromLibrary ?? []).map(assetName)];
-		// Her own words for the question card still open: after "Not quite" (the card folded to its question), or typed
+		// Her own words for the question card still open: after "Something else" (the card folded to its question), or typed
 		// instead of picking a quick reply.
 		const openCard =
 			last?.from === "sparks"
@@ -2002,7 +2003,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 			const reply = chosenReply(messages, text);
 			next = [...next, withNewId(reply ?? sampleDirectionsAgainReply())];
 		} else if (onChosen && (answeringAsk || last?.id.startsWith("chosen-not-quite"))) {
-			// "What we'll build": "Build it" puts it in the concept and finishes Plan; "Not quite" asks what's off; her
+			// "What we'll build": "Build it" puts it in the concept and finishes Plan; "Something else" asks what's off; her
 			// correction updates it.
 			const chosen = [...messages]
 				.reverse()
@@ -2027,8 +2028,8 @@ function WorkspacePrototype(props: PrototypeProps) {
 			}
 			else if (answeringAsk && notQuite) next = [...next, withNewId(sampleChosenNotQuiteReply)];
 			else next = [...next, withNewId(sampleChosenAgainReply(latestOf(messages, "chosen")!.chosen, text))];
-		} else if (answeringAsk && text === "Not quite" && openCard) {
-			// "Not quite" on a question card: the card folds to its question, and she answers it in the message box. No
+		} else if (answeringAsk && (text === "Something else" || text === sampleProblemOtherApp) && openCard) {
+			// "Something else" on a question card: the card folds to its question, and she answers it in the message box. No
 			// bubble and no reply: the question is what's asked.
 			next = messages.map((m) =>
 				m === last && m.from === "sparks"
@@ -2040,8 +2041,8 @@ function WorkspacePrototype(props: PrototypeProps) {
 						}
 					: m,
 			);
-		} else if (answeringAsk && text === "Not quite") {
-			// "Not quite" with no card: Sparks asks what's off; her answer moves on.
+		} else if (answeringAsk && text === "Something else") {
+			// "Something else" with no card: Sparks asks what's off; her answer moves on.
 			next = [...next, withNewId(sampleProblemNotQuiteReply)];
 		} else if (successAsk?.kind === "suggestion" && (answeringAsk || answeringNotQuite)) {
 			// A Success question: Sparks's suggestion confirmed, the other measure it offered, or her own words (typed, or
@@ -2081,7 +2082,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 				next = [...next, withNewId(reply)];
 			}
 		} else if (!done && (answeringAsk || answeringNotQuite)) {
-			// Problem: confirmed, so Sparks asks the next thing, then sums up. Corrected (her words after "Not quite", or an
+			// Problem: confirmed, so Sparks asks the next thing, then sums up. Corrected (her words after "Something else", or an
 			// edit on the card), her words go on the card and Sparks says what changed and why it matters first.
 			const asked = lastAsk ? askedSuggestion(lastAsk) : undefined;
 			// "It's a new app": the card says so, in place of Sparks's guess.
@@ -2139,7 +2140,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 				messages.some((m) => m.from === "sparks" && m.id.startsWith(ask("yes").id)),
 			).length;
 			const nextAsk = sampleClarifyNextReplies[asked];
-			// Her words after "Not quite" go on the card, as an edit would.
+			// Her words after "Something else" go on the card, as an edit would.
 			next = [
 				...withAnswer(messages, lastAsk, question, answeringNotQuite ? text : undefined, answer === "not-sure"),
 				userMessage,
@@ -2189,7 +2190,7 @@ function WorkspacePrototype(props: PrototypeProps) {
 		startPath(picked.id);
 	};
 
-	// Esc after "Not quite": the card opens again, as before she picked it.
+	// Esc after "Something else": the card opens again, as before she picked it.
 	const cancelAnswer = () =>
 		setMessages((current) =>
 			current.map((message, index) =>

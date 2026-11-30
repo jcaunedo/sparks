@@ -1,9 +1,9 @@
 <!--
 Created: Nov 21, 2026
 Created by: Julio Caunedo
-Last updated: Nov 28, 2026
-Latest update: the main measure's card ("Which result matters most?") names the measure only, without today's figure; the starting point shows on the target card and in the Success criteria. That keeps the question about the choice and stops the same figure showing three times in a row. Why: the figure doesn't help her choose between returns and repeat purchases, and she has just seen it in the brief.
-Recent updates: there's no button after the summary: it goes in the plan, and Sparks goes on to the next section by itself, after a zigzag divider; to change it, she changes an answer with its pencil. The summary names the goal ("Goal:", "We'll know we've reached the goal by:"), and the step "Validate" is now "Evaluate".
+Last updated: Nov 30, 2026
+Latest update: "Not quite", under every question card and summary, is now "Something else"; it works the same. Why: it reads as offering another answer, not as telling Sparks it's wrong.
+Recent updates: the main measure's card ("Which result matters most?") names the measure only, without today's figure; the starting point shows on the target card and in the Success criteria. There's no button after the summary: it goes in the plan, and Sparks goes on to the next section by itself, after a zigzag divider; to change it, she changes an answer with its pencil.
 Scope: the Define success part of Plan, the third of Plan's five parts: how Sparks turns the problem brief into a goal and measures, where starting points and targets come from, and the Success criteria it adds to the concept.
 Purpose: defines what "solved" means for a concept before any solution is explored, so directions are compared, evaluated and handed off against the same yardstick.
 -->
@@ -13,7 +13,7 @@ Purpose: defines what "solved" means for a concept before any solution is explor
 **Location:** the third part of Plan ([sparks.md](sparks.md), "Plan"). The conversation reaches it as soon as Dana approves the problem brief ([sparks-plan-clarify.md](sparks-plan-clarify.md), "Finishing this part"). She can come back to it by asking Sparks, or, once Plan is done, from the plan ("Let's revisit the success measures").
 **Audience:** experienced AutoParts Co. employees who know the business but aren't designers or engineers. The reference user is Dana, a Senior Product Manager.
 **Description:** the part of Plan where Sparks proposes what success looks like for the problem, with a starting point and a target for each measure, and Dana chooses what matters.
-**Status:** defined. Built as a reference layout: the first question, "What will be different if this works?", on a clarification card with "Yes, that's right" and "Not quite", in the reply that puts the brief in the concept; then "Which result matters most?", with "Yes, that's right", "Repeat purchases instead" and "Not quite"; then "What's the target?" and "What must not get worse?", each with "Yes, that's right" and "Not quite" (`SparksWorkspace`, `ClarificationCard`). Then the Success criteria as a summary (`SuccessCard`), after which Sparks goes straight into the first direction ([sparks-plan-generate-directions.md](sparks-plan-generate-directions.md)).
+**Status:** defined. Built as a reference layout: the first question, "What will be different if this works?", on a clarification card with "Yes, that's right" and "Something else", in the reply that puts the brief in the concept; then "Which result matters most?", with "Yes, that's right", "Repeat purchases instead" and "Something else"; then "What's the target?" and "What must not get worse?", each with "Yes, that's right" and "Something else" (`SparksWorkspace`, `ClarificationCard`). Then the Success criteria as a summary (`SuccessCard`), after which Sparks goes straight into the first direction ([sparks-plan-generate-directions.md](sparks-plan-generate-directions.md)).
 
 ---
 
@@ -78,8 +78,8 @@ The first question, for "Wrong-part returns":
 
 ✅ **Resolved:** Sparks calls the brief "what we know", as its card does ([sparks-plan-clarify.md](sparks-plan-clarify.md), "The Problem brief"): ~~"Done. That's in your blueprint too.",~~ "from what we know", and "the biggest cost we found" in the main measure's reason.
 
-- **Quick replies:** "Yes, that's right", "Not quite". No "I'm not sure": the goal is Dana's call, not something to check later.
-- **"Not quite"** ~~gets "What's off? Tell me in your own words, or edit it on the card."~~ folds the card to its question, and she answers it in the message box, where Sparks's answer is the placeholder and Tab puts it in the box to edit (sparks.md, "Talking with Sparks"). Her words become the answer, marked "Edited by you".
+- **Quick replies:** "Yes, that's right", "Something else". No "I'm not sure": the goal is Dana's call, not something to check later.
+- **"Something else"** ~~gets "What's off? Tell me in your own words, or edit it on the card."~~ folds the card to its question, and she answers it in the message box, where Sparks's answer is the placeholder and Tab puts it in the box to edit (sparks.md, "Talking with Sparks"). Her words become the answer, marked "Edited by you".
 - **The next reply** opens by taking her answer in one line: "Got it, that's the goal." or ~~"Thanks, I've updated the goal."~~, after a correction, what changed and why it matters, in its own paragraph: "Thanks, I've changed the goal. The measures and the target all come from it, so it should say what you want to be different." The other questions do the same after a correction:
   - **The main measure:** "Thanks, I've changed the main measure. It's the one result we'll judge this by, so it should be the one you'd report on."
   - **The target:** "Thanks, I've changed the target. It's what we'll hold the results to, so it should be a number you'd stand behind." (A target beyond what the data supports gets Sparks's reason first, "Starting points and targets".)
@@ -95,10 +95,10 @@ The second question, in the reply that takes the goal:
 >
 > [Clarification card] **Which result matters most?** Fewer online orders returned as "doesn't fit". ~~Today: 18,400 in the last 90 days, 1 in 9 online returns.~~ *Suggested by Sparks · from business performance*
 
-- **Quick replies:** "Yes, that's right", "Repeat purchases instead", "Not quite".
+- **Quick replies:** "Yes, that's right", "Repeat purchases instead", "Something else".
 - **"Repeat purchases instead"** puts the other measure on the card: "More repeat purchases from customers whose part didn't fit." ~~"No starting point yet: AutoParts Co. doesn't link returns to later purchases today."~~ That it has no starting point yet, and how to get one, is in the reply that takes her choice ("Starting points and targets": never a made-up figure).
 - ✅ **Resolved:** the main measure's card names the measure only, with its source, and no figures. Why: the question is a choice between two results, and the figure doesn't help her make it (the lead-in gives the reasons); she has already seen it in the brief, and it shows again on the target card, where it's used.
-- **"Not quite"** works as for the goal: her words replace Sparks's on the card.
+- **"Something else"** works as for the goal: her words replace Sparks's on the card.
 - **Sparks takes the answer** in one line, naming both measures: "Got it: fewer "doesn't fit" returns is the main measure, and repeat purchases another one." (or the other way round), or ~~"Thanks, I've updated the main measure."~~ after a correction, what changed and why it matters ("The goal" lists the lines).
 
 The third question, in the reply that takes the main measure:
@@ -112,7 +112,7 @@ The third question, in the reply that takes the main measure:
 - **The number and its basis:** the target comes from the closest past result, scaled to everyone it applies to, and the lead-in says why in one sentence. The brief has no deadline, so the time frame is one quarter after launch ("Starting points and targets").
 - **The target shows where it lands:** from today's figure to the target figure, so Dana doesn't have to work it out.
 - **With no starting point** (she picked repeat purchases, or a measure in her own words), Sparks says any target is a guess for now and suggests one labeled "Assumption", checked in Evaluate: "10% more of these customers buy from us again within 6 months of launch." (repeat purchases take longer to show).
-- **Quick replies:** "Yes, that's right", "Not quite", as for the goal. Her words replace Sparks's on the card.
+- **Quick replies:** "Yes, that's right", "Something else", as for the goal. Her words replace Sparks's on the card.
 - **Sparks takes the answer** in one line: "Got it, that's the target." or ~~"Thanks, I've updated the target."~~ after a correction, what changed and why it matters ("The goal" lists the lines).
 
 The fourth and last question, in the reply that takes the target:
@@ -125,7 +125,7 @@ The fourth and last question, in the reply that takes the target:
 
 - **Why in plain words:** Sparks explains the idea with one example from her concept, without the term "guardrail" ("Words used in this part").
 - **Solution-free:** the measure is online sales, not how a particular fix performs; the example only shows why it's worth watching.
-- **Quick replies:** "Yes, that's right", "Not quite". Her words replace Sparks's on the card.
+- **Quick replies:** "Yes, that's right", "Something else". Her words replace Sparks's on the card.
 - **Sparks takes the answer** and says the questions are done: "Got it. That's all I need to ask about success. Next, I'll put it together for you to check."
 
 ✅ **Resolved:** for the main measure, Sparks recommends one and says why, instead of asking Dana to choose between equal options. Why: she decides, but she shouldn't need to know which measure is easier to track or quicker to move; Sparks does.
@@ -239,7 +239,7 @@ The choice, Evaluate and Review all use these criteria. Success criteria are alw
 | --- | --- | --- |
 | Sparks is drafting | Sparks thinking ("Weighing returns against repeat purchases…") | Wait, stop it |
 | ~~Draft ready~~ | ~~The question about what matters most; the Success criteria card with each part as a suggestion~~ | ~~Choose the main measure; accept, edit or dismiss each part~~ |
-| Asking | One question on a clarification card, its answer drafted from the brief, starting with the goal | Confirm it, edit it on the card, or say "Not quite" and answer in her own words |
+| Asking | One question on a clarification card, its answer drafted from the brief, starting with the goal | Confirm it, edit it on the card, or say "Something else" and answer in her own words |
 | Summary ready | The Success criteria card, each part with where it came from | Approve it, or keep refining |
 | No starting point | "No starting point yet" on the measure, and how to get one | Keep it, change the measure, add a figure she has |
 | Not tracked today | "AutoParts Co. doesn't track this today" and which department might help | Keep it or choose another measure |
@@ -270,7 +270,7 @@ What Dana says → what Sparks must do:
 ## Acceptance Criteria
 
 - ~~Given an approved problem brief, when the conversation reaches success, then a Success criteria card shows a drafted goal and measures as suggestions, and Sparks asks which result matters most.~~
-- Given Dana approves the problem brief, then the same reply asks "What will be different if this works?" on a clarification card, with a goal drafted from the brief, "Yes, that's right" and "Not quite".
+- Given Dana approves the problem brief, then the same reply asks "What will be different if this works?" on a clarification card, with a goal drafted from the brief, "Yes, that's right" and "Something else".
 - Success asks one question at a time; the Success criteria card shows only once the questions are answered.
 - Dana's choice becomes the main measure; there is exactly one.
 - No measure names a solution or counts use of a feature.

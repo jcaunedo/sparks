@@ -9,7 +9,7 @@ import { sampleIntoNext } from "./sample-section";
  */
 
 /** The answers to a Clarify question: "I'm not sure" is a good answer too. */
-export const sampleClarifyReplies = ["Yes, that's right", "Not quite", "I'm not sure"];
+export const sampleClarifyReplies = ["Yes, that's right", "Something else", "I'm not sure"];
 
 /** The first question, asked right after the Problem summary: what people do today (the brief's "What people do today"). */
 export const sampleClarifyTodaySuggestion: SparksSuggestion = {
@@ -26,7 +26,7 @@ export type ClarifyAnswer = "yes" | "not-sure" | "typed";
 type ClarifyPart = "brief-today" | "brief-why" | "brief-limits";
 
 /**
- * After a correction (her words after "Not quite", or an edit on the card): what changed and why it matters, in its own
+ * After a correction (her words after "Something else", or an edit on the card): what changed and why it matters, in its own
  * paragraph before the next question (prds/sparks-plan-clarify.md, "Answering").
  */
 const clarifyChanges: Record<ClarifyPart, string> = {

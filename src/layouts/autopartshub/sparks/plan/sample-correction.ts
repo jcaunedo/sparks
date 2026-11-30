@@ -1,5 +1,5 @@
 /*
- * Her correction to a Plan summary, after "Not quite" (prds/sparks-plan-problem.md, "Finishing this part"). The AI would
+ * Her correction to a Plan summary, after "Something else" (prds/sparks-plan-problem.md, "Finishing this part"). The AI would
  * rework the summary from her words; the demo adds them to it as a sentence, so the updated version shows what she said.
  */
 

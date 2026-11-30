@@ -25,7 +25,7 @@ type PromptComposerProps = Omit<React.ComponentProps<"textarea">, "onSubmit"> & 
 	onAttach?: () => void;
 	/**
 	 * The "+" button's menu: `DropdownMenuItem`s (and `DropdownMenuSeparator`s), e.g. sparks.ds "select-prompt-add" (77:6726:
-	 * Attach files, Add from library, Add a connection, Initial prompt). With it, "+" opens the menu instead of calling `onAttach`.
+	 * Attach files, Add from My library, Add a connection, Initial prompt). With it, "+" opens the menu instead of calling `onAttach`.
 	 */
 	addMenu?: React.ReactNode;
 	/** The mic button: dictate into the box. */

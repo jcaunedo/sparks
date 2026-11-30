@@ -1,9 +1,9 @@
 <!--
 Created: Nov 21, 2026
 Created by: Julio Caunedo
-Last updated: Nov 24, 2026
-Latest update: "Purpose" opens with what Clarify is for, in one sentence the demo can use: understand the problem well enough to choose the right solution.
-Recent updates: there's no button after the summary: it goes in the plan, and Sparks goes on to the next section by itself, after a zigzag divider; the summary ends with "Done. … is in your plan." The step "Validate" is now "Evaluate". After a correction, Sparks shows the updated summary before asking again, and it says "in your plan", not "in your blueprint".
+Last updated: Nov 30, 2026
+Latest update: "Not quite", under every question card and summary, is now "Something else"; it works the same. Why: it reads as offering another answer, not as telling Sparks it's wrong.
+Recent updates: "Purpose" opens with what Clarify is for, in one sentence the demo can use: understand the problem well enough to choose the right solution. There's no button after the summary: it goes in the plan, and Sparks goes on to the next section by itself, after a zigzag divider; the summary ends with "Done.
 Scope: the Clarify part of Plan, the second of Plan's five parts: how Sparks gathers evidence, what it asks Dana, how facts, Dana's answers and assumptions are told apart, and the Problem brief it adds to the concept.
 Purpose: defines how an agreed problem becomes a brief the team can trust, so success measures and solutions rest on what's known and what's assumed is visible.
 -->
@@ -13,7 +13,7 @@ Purpose: defines how an agreed problem becomes a brief the team can trust, so su
 **Location:** the second part of Plan ([sparks.md](sparks.md), "Plan"). The conversation reaches it as soon as Dana approves the problem ([sparks-plan-problem.md](sparks-plan-problem.md), "Finishing this part"). She can come back to it by asking Sparks, or, once Plan is done, from the plan ("Let's go back to the brief").
 **Audience:** experienced AutoParts Co. employees who know the business but aren't designers or engineers. The reference user is Dana, a Senior Product Manager.
 **Description:** the part of Plan where Sparks fills in what AutoParts Co.'s data already says about the problem, asks Dana only what the data can't answer, and turns it all into a problem brief.
-**Status:** defined. Built as a reference layout: the first three questions ("What do customers do today when they're not sure a part fits?", right after the Problem summary, then "Why does it happen?" and "What does a solution have to work around?") on clarification cards, with "Yes, that's right", "Not quite" and "I'm not sure" (`SparksWorkspace`, `ClarificationCard`). Then the Problem brief as a summary (`BriefCard`), after which Sparks goes straight into Success's first question ([sparks-plan-define-success.md](sparks-plan-define-success.md)).
+**Status:** defined. Built as a reference layout: the first three questions ("What do customers do today when they're not sure a part fits?", right after the Problem summary, then "Why does it happen?" and "What does a solution have to work around?") on clarification cards, with "Yes, that's right", "Something else" and "I'm not sure" (`SparksWorkspace`, `ClarificationCard`). Then the Problem brief as a summary (`BriefCard`), after which Sparks goes straight into Success's first question ([sparks-plan-define-success.md](sparks-plan-define-success.md)).
 
 ---
 
@@ -60,13 +60,13 @@ Dana doesn't see "Clarify" as a stage. To her, it's Sparks asking a few question
 3. It asks the first question right away, on a clarification card, with its best guess and where the guess comes from:
    > [Clarification card. "What do customers do today when they're not sure a part fits?" "Most call or visit a store to ask. Some check the fit list on the product page, and some order two options and send back the one that doesn't fit." Suggested by Sparks · from customer intelligence]
    >
-   > ["Yes, that's right", "Not quite", "I'm not sure"]
+   > ["Yes, that's right", "Something else", "I'm not sure"]
 
 ~~> I've filled in what AutoParts Co.'s data says: how many customers this affects and what it costs in returns and lost repeat purchases. I have a few questions only you can answer. First one: what do customers do today when they're not sure a part fits, besides calling a store?~~
 
 ✅ **Resolved:** Clarify asks one question at a time from its first reply, each on a clarification card like Problem's, and doesn't show the whole brief as a card of suggestions first. The brief builds up in the background; Dana sees it whole when Sparks sums it up at the end ("Finishing this part"). Why: the same reason as Problem: one decision at a time, and no form to review before the first question.
 
-- **The next question comes in the reply that takes her answer,** after one line on how Sparks took it: "Got it." for a yes, ~~"Thanks, I've added that to the brief." for an answer in her own words,~~ what changed and why it matters, in its own paragraph, for an answer in her own words (after "Not quite", or an edit on the card, which also puts her words on the card, "Edited by you"), "No problem. I'll note it as an assumption, and we'll check it in Evaluate." for "I'm not sure". Never an acknowledgement on its own, then the question in a second reply. The corrections, for "Wrong-part returns":
+- **The next question comes in the reply that takes her answer,** after one line on how Sparks took it: "Got it." for a yes, ~~"Thanks, I've added that to the brief." for an answer in her own words,~~ what changed and why it matters, in its own paragraph, for an answer in her own words (after "Something else", or an edit on the card, which also puts her words on the card, "Edited by you"), "No problem. I'll note it as an assumption, and we'll check it in Evaluate." for "I'm not sure". Never an acknowledgement on its own, then the question in a second reply. The corrections, for "Wrong-part returns":
   - **What people do today:** "Thanks, I've changed what customers do today. Any solution has to fit how people buy now, so the brief should have it right."
   - **Why it happens:** "Thanks, I've changed why it happens. The solutions we look at will go after the cause, so your view counts more than my guess."
   - **Limits:** "Thanks, I've changed what a solution has to work around. I'll check every direction against these limits, so they need to be right." (before "That's all I need to ask.")
@@ -77,13 +77,13 @@ Dana doesn't see "Clarify" as a stage. To her, it's Sparks asking a few question
   >
   > [Clarification card. "Why does it happen?" "Customers often don't know their vehicle's exact details, like the trim or engine size, and our fit data has gaps for vehicles more than 10 years old." Suggested by Sparks, Assumption]
   >
-  > ["Yes, that's right", "Not quite", "I'm not sure"]
+  > ["Yes, that's right", "Something else", "I'm not sure"]
 - **The third question: what any solution has to work around** ("Limits"). It comes from engineering context, so it's not an assumption:
   > Got it. Next, what any solution has to work around. Here's what I found in engineering context:
   >
   > [Clarification card. "What does a solution have to work around?" "Product pages can't change during the holiday freeze, until early January, and fit data comes from a supplier feed that the catalog team updates once a month." Suggested by Sparks · from engineering context]
   >
-  > ["Yes, that's right", "Not quite", "I'm not sure"]
+  > ["Yes, that's right", "Something else", "I'm not sure"]
 - **Typing instead of answering** is fine: what she writes is added to the brief as hers ("From Dana"), and Sparks asks the next question.
 - **Answered,** the card loses its answer buttons and its pen, as in Problem. "I'm not sure" labels Sparks's guess "Assumption" on the card, and Sparks says so in one line at the start of its next reply.
 
@@ -93,7 +93,7 @@ If company knowledge has nothing for a part, Sparks says so once, and asks Dana 
 
 - **Only what the data can't answer.** Sparks doesn't ask Dana for something company knowledge or her knowledge already answered. It shows that answer on the card and lets her correct it.
 - **One question at a time, most important first.** The parts that most shape the rest of Plan come first: who's affected most, how big the problem is, what it costs.
-- **Its best guess comes with each question,** with quick replies: "Yes, that's right", "Not quite" and "I'm not sure".
+- **Its best guess comes with each question,** with quick replies: "Yes, that's right", "Something else" and "I'm not sure".
 - **"I'm not sure" is a good answer.** Sparks records its best guess as an assumption and moves on: "No problem. I'll note it as an assumption, and we'll check it in Evaluate."
 - **Short.** Sparks asks a handful of questions, not an interview. Once every part of the brief has an answer or an assumption, it offers to move on.
 - **Dana can stop the questions** at any time ("Let's move on"). Unanswered parts become assumptions.

@@ -44,7 +44,7 @@ type AutoPartsHubHomeProps = {
 	user: AutoPartsHubUser;
 	/** The user's apps, in display order. */
 	apps: HomeApp[];
-	/** "My library": her files, links and notes, newest first; the same as in Sparks's "Add from library". */
+	/** "My library": her files, links and notes, newest first; the same as in Sparks's "Add from My library". */
 	library?: LibraryAsset[];
 	/** The clock its times are counted from (stories pin it); defaults to now. */
 	now?: number;
@@ -114,7 +114,7 @@ function AutoPartsHubHome({ user, apps, library = [], now, defaultTab = "apps", 
 							})}
 						</ul>
 					</TabsContent>
-					{/* Not designed yet: the same list as Sparks's "Add from library", to search. */}
+					{/* Not designed yet: the same list as Sparks's "Add from My library", to search. */}
 					<TabsContent value='library' className='flex'>
 						{library.length ? (
 							<HomeLibrary assets={library} now={now} />

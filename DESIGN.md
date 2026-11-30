@@ -755,6 +755,20 @@ const selectedMarker = focus?.fromScreen ? undefined : markers.find((m) => m.id 
 
 ---
 
+## The first finding scrolls Evaluation to its very top (`sparks/validate/validate-panel.tsx`: `topRef`)
+
+**Rule:** selecting the first finding (which a run does as it finishes) scrolls the card to `topRef`, an empty div that takes back the card's 32px top padding, not to the "Findings" section: the card lands at `scrollTop` 0, with "Evaluated in 22s" above the findings. Other findings scroll to their own row.
+
+```tsx
+<div ref={topRef} aria-hidden className='-mt-8 h-8 shrink-0' />
+// …
+const target = first && topRef.current ? topRef.current : row;
+```
+
+**Why:** scrolling to the "Findings" section (or to the content without the padding) left "Evaluated in …" hidden above it when a run finished, so she couldn't see the run had ended or open its steps.
+
+---
+
 ## "Fix in the prototype" opens the finding's page (`sparks/prototype/prototype-panel.tsx`: `openAt`)
 
 **Rule:** `openAt` sets the screen, audience, device and part when its `key` is new, and is dropped (`opened`) as soon as she uses the arrows or the audience switcher. The content's key includes `opened.key`, never the version, so a change shows on the page she's on.
@@ -924,7 +938,7 @@ The same reset is on each comment pin (`Pin`, `sparks/prototype/prototype-commen
 
 ## Changing an answer (`sparks/workspace/workspace.tsx`: `ChangingAnswer`, `onAnswerChange`)
 
-**Rule:** with `onAnswerChange`, each of Dana's messages in Plan's conversation that answers a confirmed question card (the reply before it has a `suggestion` with `confirmed`, and the message isn't "Not quite") gets a pencil inside its bubble: `UserMessage` `flex items-end gap-2`, the text in a `min-w-0` span, then a `size-5` button (`-me-1 mb-0.5`, a 16px `Pencil`, `text-icon-muted`, `hover:text-icon`, `data-change-answer`, `aria-label` "Change answer: {question}") in a Tooltip above it (`side='top'`), "Change answer". Selecting it hides that bubble (`message.id === changing?.answerId` returns null) and gives that reply `changing`: `ChangingAnswer` shows "Changing your answer" (sm muted) and "Keep my answer" (Button `link`, brand color, `h-auto p-0 text-sm font-normal`) on one row, then the `ClarificationCard` with Sparks's first answer (`suggestion.suggested ?? text`), its `quickReplies`, and `selectedReply` (the reply she picked, a check via `QuickReplies` `selected`). While changing, `showQuickReplies` is false on the latest reply, so one set of replies (and Enter) is active.
+**Rule:** with `onAnswerChange`, each of Dana's messages in Plan's conversation that answers a confirmed question card (the reply before it has a `suggestion` with `confirmed`, and the message isn't "Something else") gets a pencil inside its bubble: `UserMessage` `flex items-end gap-2`, the text in a `min-w-0` span, then a `size-5` button (`-me-1 mb-0.5`, a 16px `Pencil`, `text-icon-muted`, `hover:text-icon`, `data-change-answer`, `aria-label` "Change answer: {question}") in a Tooltip above it (`side='top'`), "Change answer". Selecting it hides that bubble (`message.id === changing?.answerId` returns null) and gives that reply `changing`: `ChangingAnswer` shows "Changing your answer" (sm muted) and "Keep my answer" (Button `link`, brand color, `h-auto p-0 text-sm font-normal`) on one row, then the `ClarificationCard` with Sparks's first answer (`suggestion.suggested ?? text`), its `quickReplies`, and `selectedReply` (the reply she picked, a check via `QuickReplies` `selected`). While changing, `showQuickReplies` is false on the latest reply, so one set of replies (and Enter) is active.
 
 **Why:** the tooltip goes above, an exception to "Icon buttons have a tooltip" (below), because the user asked for it, as in archie-ucl. With two sets of replies on screen, both `QuickReplies` would take Enter (`useEnterShortcut`), and Enter would answer the wrong question. The bubble hides so the question reads as reopened in place, as in archie-ucl's "Change answer". `suggested` is stamped by the story on each new reply (`setMessages`), because answering replaces `text` on the card; without it, the card shown again would show her old answer as Sparks's.
 

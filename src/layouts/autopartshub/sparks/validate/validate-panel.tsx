@@ -405,7 +405,7 @@ function ValidatePanel({
 	const scrollerRef = React.useRef<HTMLDivElement>(null);
 	const reading = React.useRef(false);
 	const findingRefs = React.useRef(new Map<string, HTMLLIElement>());
-	const findingsRef = React.useRef<HTMLDivElement>(null);
+	const topRef = React.useRef<HTMLDivElement>(null);
 	const stopFollowing = () => {
 		reading.current = true;
 	};
@@ -422,13 +422,14 @@ function ValidatePanel({
 	}, [finished]);
 	// A finding selected already as Evaluate opens is there from the start; it scrolls only to one selected after.
 	const opened = React.useRef(false);
-	// A finding selected on the prototype (its marker, or the screen it's on) comes to the top of the card: the first one
-	// with the "Findings" heading above it, so the two panels show the same thing.
+	// A finding selected on the prototype (its marker, or the screen it's on) comes to the top of the card. The first one
+	// (selected as a run finishes, too) scrolls the card all the way up, so "Evaluated in 22s" and the "Findings" heading
+	// show above it, and the two panels show the same thing.
 	React.useEffect(() => {
 		const row = selectedFinding && findingRefs.current.get(selectedFinding.id);
 		if (!row || !evaluation) return;
 		const first = evaluation.findings[0]?.id === selectedFinding?.id;
-		const target = first && findingsRef.current ? findingsRef.current : row;
+		const target = first && topRef.current ? topRef.current : row;
 		return scrollIntoViewSmoothly(target, { reducedMotion: Boolean(prefersReducedMotion) || !opened.current, align: "start" });
 	}, [selectedFinding?.key]);
 	React.useEffect(() => {
@@ -718,6 +719,8 @@ function ValidatePanel({
 				    side of it); no line under the progress: done, "Evaluated in 22s" leads the first section, 24px above it. That
 				    it's an AI evaluation, not people, is under the strip ("{n} AI agents, simulated: not real people.") and in
 				    each result's method. */}
+				{/* The card's very top, padding included (it takes back the 32px it sits in): where the first finding scrolls to. */}
+				<div ref={topRef} aria-hidden className='-mt-8 h-8 shrink-0' />
 				<div className='flex flex-col gap-6'>
 					<div className='flex flex-col gap-3 empty:hidden'>
 						{/* The run's progress, the same as while a prototype is built: done, it folds to "Evaluated in 22s". */}
@@ -739,7 +742,7 @@ function ValidatePanel({
 						>
 							{/* Findings first: what she acts on ("Fix in the prototype", "Fix all") and checks after each run; then
 							    Sparks's read of the run, and the evidence (prds/sparks-validate.md, "The results"). */}
-							<div ref={findingsRef}>{findings}</div>
+							<div>{findings}</div>
 							{read}
 							{hypothesis}
 							{measures}

@@ -27,7 +27,7 @@ type LibraryDialogProps = {
 };
 
 /**
- * "Add from library" (prds/sparks.md, "Adding from My library"): everything in My library, in a dialog, to search and add
+ * "Add from My library" (prds/sparks.md, "Adding from My library"): everything in My library, in a dialog, to search and add
  * to the idea. Pick as many as she wants, also across searches; what's in the idea already shows "Added". Not in Figma yet.
  */
 function LibraryDialog({ open, onOpenChange, onCloseAutoFocus, ...props }: LibraryDialogProps) {
@@ -78,7 +78,7 @@ function LibraryPicker({
 			}}
 		>
 			<DialogHeader>
-				<DialogTitle>Add from library</DialogTitle>
+				<DialogTitle>Add from My library</DialogTitle>
 				<DialogDescription>Pick files, links and notes from My library to add to this idea. Sparks keeps them marked as yours.</DialogDescription>
 			</DialogHeader>
 			{assets.length ? <LibrarySearch ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} /> : null}

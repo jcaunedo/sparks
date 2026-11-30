@@ -13,7 +13,7 @@ const meta = {
 	},
 	tags: ["autodocs"],
 	args: {
-		replies: ["Yes, that's right", "Not quite"],
+		replies: ["Yes, that's right", "Something else"],
 		onReply: fn(),
 	},
 } satisfies Meta<typeof QuickReplies>;
@@ -26,14 +26,14 @@ export const Default: Story = {};
 
 /** Three answers, the main one at the right edge. */
 export const ThreeReplies: Story = {
-	args: { replies: ["Yes, that's right", "Not quite", "I'm not sure"] },
+	args: { replies: ["Yes, that's right", "Something else", "I'm not sure"] },
 };
 
 /** With an icon before a reply's label (`icons`). */
 export const WithIcons: Story = {
 	args: {
-		replies: ["Nothing to add", "Attach files", "Add from library"],
-		icons: { "Attach files": <Paperclip />, "Add from library": <Folder /> },
+		replies: ["Nothing to add", "Attach files", "Add from My library"],
+		icons: { "Attach files": <Paperclip />, "Add from My library": <Folder /> },
 	},
 };
 
@@ -57,8 +57,8 @@ export const WithoutEnter: Story = {
 export const AllVariants: Story = {
 	render: (args) => (
 		<div className='flex flex-col gap-6'>
-			<QuickReplies {...args} enter={false} replies={["Build it", "Not quite"]} />
-			<QuickReplies {...args} replies={["Yes, that's right", "Not quite", "I'm not sure"]} />
+			<QuickReplies {...args} enter={false} replies={["Build it", "Something else"]} />
+			<QuickReplies {...args} replies={["Yes, that's right", "Something else", "I'm not sure"]} />
 		</div>
 	),
 };

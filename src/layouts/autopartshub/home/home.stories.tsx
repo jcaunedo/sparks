@@ -39,7 +39,7 @@ export const NoPhoto: Story = {
 	},
 };
 
-/** "My library": the same assets as Sparks's "Add from library". Not designed yet. */
+/** "My library": the same assets as Sparks's "Add from My library". Not designed yet. */
 export const MyLibrary: Story = {
 	args: { defaultTab: "library" },
 };
