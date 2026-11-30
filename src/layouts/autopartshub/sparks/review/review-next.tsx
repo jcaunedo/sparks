@@ -715,8 +715,6 @@ function ReviewNextOnCard({
 	);
 }
 
-/** The window's height the recommendation dialog leaves free above and below it, together (180px each side), as its message grows. */
-const windowSpace = 360;
 
 /**
  * "Your recommendation", in a dialog over the page (prds/sparks-review.md, "Review's screen"), from "Submit for
@@ -726,6 +724,9 @@ const windowSpace = 360;
  * (`onSubmit`); "Cancel" or closing it leaves Review as it was, and opening it again starts from Sparks's draft. Built as
  * the reviewer's "Your assessment" dialog (`PublishedIdea`).
  */
+/** The window's height the recommendation dialog leaves free above and below it, together (32px each side), as its message grows. */
+const windowSpace = 64;
+
 function RecommendationDialog({
 	open,
 	onOpenChange,
@@ -751,11 +752,12 @@ function RecommendationDialog({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [open]);
 	const fieldId = React.useId();
-	// The message is as tall as its text (at least 3 lines), as long as the dialog keeps 180px of the window free above
-	// it and 180px below it (`windowSpace`, both sides together; centered); past that the field stops and scrolls. Measured
-	// on every change, as it opens, and when the window resizes (the lines rewrap, the room changes). On a window too
-	// short for that, it keeps its 3 lines and the space shrinks.
-	const fieldRef = React.useRef<HTMLTextAreaElement>(null);
+	// The message is as tall as its text, all of it (at least 3 lines), as long as the dialog keeps 32px of the window
+	// free above it and 32px below it (`windowSpace`, both sides together; centered); past that the field stops and
+	// scrolls. Measured as the field appears (the dialog's content mounts after `open` changes, so `open` alone is too
+	// early), on every change, and when the window resizes (the lines rewrap, the room changes). On a window too short
+	// for that, it keeps its 3 lines and the space shrinks.
+	const fieldRef = React.useRef<HTMLTextAreaElement | null>(null);
 	const fit = React.useCallback(() => {
 		const field = fieldRef.current;
 		const dialog = field?.closest<HTMLElement>("[role='dialog']");
@@ -770,6 +772,13 @@ function RecommendationDialog({
 		const room = Math.max(minimum, window.innerHeight - windowSpace - rest);
 		field.style.height = `${Math.min(content, room)}px`;
 	}, []);
+	const attachField = React.useCallback(
+		(field: HTMLTextAreaElement | null) => {
+			fieldRef.current = field;
+			fit();
+		},
+		[fit],
+	);
 	React.useLayoutEffect(fit, [fit, draft, open]);
 	React.useEffect(() => {
 		window.addEventListener("resize", fit);
@@ -823,7 +832,7 @@ function RecommendationDialog({
 						</label>
 						{/* Its height is set by `fit` (above): its text's, within the room the window leaves. */}
 						<textarea
-							ref={fieldRef}
+							ref={attachField}
 							id={fieldId}
 							rows={3}
 							value={draft}

@@ -1,9 +1,9 @@
 <!--
 Created: Nov 21, 2026
 Created by: Julio Caunedo
-Last updated: Nov 29, 2026
-Latest update: the reviewers' page shows every path Dana shared: the idea's name, and "Path" in "Your assessment", switch between them. With every assessment in, the card's line is "All assessments are complete.", with what she can do on a second line, 14px regular. While the decision is awaited, Review status has no "Sent to {owner}" section; "The decision shows here as soon as there's one." is under the alert. Publishing (and each update) brings the idea's panel back to the top, wherever it was scrolled, so the new team assessment is in view. "Waiting for a decision" is blue, as the "Sent to {owner} for approval" alert under it. Why: scrolled down, she wouldn't see that it went out; the badge and the alert say the same thing.
-Recent updates: once an idea advances, Sparks shares it with her product team and the reviewers' teams and tells them of the decision, and the card leads with "{owner} advanced it." and "Development handoff". Once the approval request is submitted, the card shows an info alert with when it went and "Send a reminder".
+Last updated: Nov 30, 2026
+Latest update: in the demo, Morgan Reyes always advances the idea, on every path and with Evaluate skipped; "Your recommendation" shows its whole message, scrolling only when the window has no room for it. Why: the demo always reaches the development handoff, and she reads everything she sends.
+Recent updates: The reviewers' page shows every path Dana shared: the idea's name, and "Path" in "Your assessment", switch between them. Once an idea advances, Sparks shares it with her product team and the reviewers' teams and tells them of the decision, and the card leads with "{owner} advanced it." and "Development handoff".
 Scope: Review, the last of a Sparks concept's four steps (Plan, Prototype, Evaluate, Review), where it advances or not: the concept prepared for review, bringing in the UX team, engineering and the departments involved, Dana's recommendation, the decision owner's decision, and what happens after.
 Purpose: defines how a concept enters AutoParts Co.'s product process instead of going around it: reviewed by the people who will shape it, decided by the person who owns the decision, and shared with the teams when it advances.
 -->
@@ -376,6 +376,7 @@ The panel scrolls on its own, as the idea's panel does.
 - Selecting it reminds the people still pending (in AutoPartsHUB and by email), ~~and it becomes~~ ~~"Reminder sent"~~ and "Reminder sent on Nov 27, 2026, 2:46 PM" (when she sent the latest) shows after it until she publishes an update. It stays, so she can send another; each one moves the date. It's the same in both places.
 - ℹ️ **In the demo,** ~~a reminder brings in about half of the people still pending who weren't answering, rounded up (3 → 2, 1 → 1): they open the idea, comment and give their view, one step at a time, so the card fills and there's still someone to remind again.~~ each "Send a reminder" brings in the next person still pending, in the list's order, at once: their assessment (and the comments they'd have made) arrives, so the card moves one assessment on with each click, until everyone has answered. Only Sparks's suggested reviewers answer without one. Why: a presenter needs the card to move on demand, not wait for the timers.
 - ℹ️ **In the demo,** once she's submitted it, the decision owner decides only after her first "Send a reminder" in the card's alert, a moment later. Why: the waiting state and its reminder stay on screen until the presenter moves on.
+- ℹ️ **In the demo,** the decision owner (Morgan Reyes) always advances it, whatever Sparks recommended and whichever path it is, Evaluate skipped included. Why: the demo goes on to the development handoff every time.
 - ⚠️ **Gap:** in the demo nothing is sent: it only shows when it was sent. ~~How often she can send one isn't decided.~~ She can send several; whether to space them out (e.g. not twice in an hour) isn't decided.
 
 ### Download report

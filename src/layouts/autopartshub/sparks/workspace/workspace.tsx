@@ -1229,9 +1229,6 @@ function SparksWorkspace({
 
 	// "Something else" on a question card: the question stays open, and the message box is ready for her answer.
 	const composerRef = React.useRef<HTMLTextAreaElement>(null);
-	// Toasts sit bottom center, just above the message box (12px over it), so they never cover what she's typing; they
-	// follow the box as it grows. Without the box on screen (it's hidden), Sonner's own 24px from the bottom.
-	const [toastBottom, setToastBottom] = React.useState<number>();
 	// What changes in Share takes effect at once for two kinds of people, so a toast says so (one for everyone added
 	// together, e.g. "Add all"): reviewers added once it's published ("Can comment" or "Can edit", or a viewer made one)
 	// get the invitation to the published version; someone made an editor can work on it now.
@@ -1268,22 +1265,6 @@ function SparksWorkspace({
 	}, [shareMembers, sharePublished]);
 	// Share's own props: `published` is the workspace's, for the description and the toasts.
 	const shareProps = share && (({ published: _published, ...rest }: NonNullable<typeof share>) => rest)(share);
-	React.useEffect(() => {
-		const box = composerRef.current?.closest<HTMLElement>("[data-slot='prompt-composer']");
-		if (!box) return;
-		const place = () => {
-			const { top, height } = box.getBoundingClientRect();
-			setToastBottom(height ? Math.round(window.innerHeight - top + 12) : undefined);
-		};
-		place();
-		const observer = new ResizeObserver(place);
-		observer.observe(box);
-		window.addEventListener("resize", place);
-		return () => {
-			observer.disconnect();
-			window.removeEventListener("resize", place);
-		};
-	}, []);
 	const answeringPart =
 		last?.from === "sparks"
 			? last.parts.find((part) => part.kind === "suggestion" && part.suggestion.answering)
@@ -1590,7 +1571,8 @@ const libraryOpen = sidePanel === "library";
 		// "Sparks Project", 63:12460, "Plan summary"); everything else is in the column on its left.
 		<div className='flex h-screen bg-background bg-linear-to-b from-background from-50% to-[color-mix(in_srgb,var(--background-subtle)_50%,var(--background))] text-foreground'>
 		{/* Toasts (confirmations, e.g. what was added to Library): bottom center, above the message box (DESIGN.md → "Toasts"). */}
-		<Toaster position='bottom-center' offset={toastBottom === undefined ? undefined : { bottom: toastBottom }} />
+		{/* Bottom center at Sonner's own 24px from the bottom, over the message box when it's there (DESIGN.md → Toasts). */}
+		<Toaster position='bottom-center' />
 		<div className='flex min-w-0 flex-1 flex-col'>
 			{/* sparks.ds "header-autopartshub" → "Sparks Project" (32:1145): the back button and the concept's name on the left
 			    (2xl bold, 24/30, dotted underline: selected, it's renamed), the steps centered, the actions on the right. No logo, no

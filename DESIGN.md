@@ -916,13 +916,19 @@ The same reset is on each comment pin (`Pin`, `sparks/prototype/prototype-commen
 
 ---
 
-## The recommendation's message grows with its text (`sparks/review/review-next.tsx`: `RecommendationDialog`, `fit`, `windowSpace`)
+## The recommendation's message grows with its text (`sparks/review/review-next.tsx`: `RecommendationDialog`, `fit`, `attachField`, `windowSpace`)
 
-**Rule:** in "Your recommendation", the "Message" field is as tall as its text (`rows={3}` is the least), set in JS by `fit` on every change, as the dialog opens and on window resize. It stops growing once the dialog would leave less than `windowSpace` (360px) of the window free above and below it together (180px each side, the dialog centered); then it scrolls (`overflow-y-auto`). The room is the window's height less `windowSpace` less the rest of the dialog, measured (`dialog.offsetHeight - field.offsetHeight`), never under 3 lines.
+**Rule:** in "Your recommendation", the "Message" field is as tall as its text (`rows={3}` is the least), set in JS by `fit`: as the field appears (`attachField`, its ref callback), on every change, as the dialog opens and on window resize. It stops growing once the dialog would leave less than `windowSpace` (64px) of the window free above and below it together (32px each side, the dialog centered); then it scrolls (`overflow-y-auto`). The room is the window's height less `windowSpace` less the rest of the dialog, measured (`dialog.offsetHeight - field.offsetHeight`), never under 3 lines.
 
-**Why:** a fixed `rows` left empty lines under a short draft and scrolled a long one in a small box; a CSS `max-h` guessing the rest of the dialog drifted as the note wrapped. `Dialog` has no max height of its own, so the field is what keeps it inside the window.
+```tsx
+const windowSpace = 64;
+// …
+<textarea ref={attachField} rows={3} … />
+```
 
-**How to apply:** don't put a `rows` above 3, a fixed `h-`/`max-h-` or `field-sizing` on it. Check at 1100px and 900px tall: Sparks's draft shows whole with no empty lines; typing 25 more lines stops the dialog 180px from the top and bottom, and the field scrolls; deleting back to one line shrinks it to 3.
+**Why:** the dialog's content mounts after `open` changes, so measuring only on `open` and `draft` found no field; reopened with the same draft, nothing measured it again and it stayed at 3 lines, hiding most of Sparks's draft. A 180px margin each side was also too much: on a laptop window it left room for 3 lines. A fixed `rows` left empty lines under a short draft; a CSS `max-h` guessing the rest of the dialog drifted as the note wrapped. `Dialog` has no max height of its own, so the field is what keeps it inside the window.
+
+**How to apply:** don't put a `rows` above 3, a fixed `h-`/`max-h-` or `field-sizing` on it, and keep the ref callback. Check at 900px and 560px tall, opening it twice: Sparks's draft shows whole with no empty lines; typing many more lines stops the dialog 32px from the top and bottom, and the field scrolls; deleting back to one line shrinks it to 3.
 
 ---
 
@@ -1145,9 +1151,9 @@ So the lg frame at exactly 1024px gets the "lg and below" layout, and the next l
 
 ---
 
-## Toasts: Figtree, no next-themes, bottom center above the message box in Sparks (`src/components/feedback/sonner/sonner.tsx`, `sparks/workspace/workspace.tsx`)
+## Toasts: Figtree, no next-themes, bottom center at Sonner's default in Sparks (`src/components/feedback/sonner/sonner.tsx`, `sparks/workspace/workspace.tsx`)
 
-**Rule:** `Toaster` passes `font-sans` (and the title, description and action classes, with `!`) through `toastOptions.classNames`, and picks its theme from `.dark` on `<html>`. In the Sparks workspace it sits ~~top center, over the header, as on shadcn's page: `<Toaster position='top-center' />` (Sonner's default 24px from the top)~~ bottom center, 12px above the message box: `<Toaster position='bottom-center' offset={{ bottom: toastBottom }} />`, where `toastBottom` is measured from `[data-slot='prompt-composer']` (`ResizeObserver` + window resize), so the toast follows the box as it grows; with the box hidden (height 0) it's `undefined`, Sonner's 24px.
+**Rule:** `Toaster` passes `font-sans` (and the title, description and action classes, with `!`) through `toastOptions.classNames`, and picks its theme from `.dark` on `<html>`. In the Sparks workspace it sits ~~top center, over the header, as on shadcn's page: `<Toaster position='top-center' />` (Sonner's default 24px from the top)~~ ~~bottom center, 12px above the message box: `<Toaster position='bottom-center' offset={{ bottom: toastBottom }} />`, where `toastBottom` is measured from `[data-slot='prompt-composer']` (`ResizeObserver` + window resize), so the toast follows the box as it grows; with the box hidden (height 0) it's `undefined`, Sonner's 24px.~~ bottom center at Sonner's default 24px from the bottom: `<Toaster position='bottom-center' />`, with no `offset`. It sits over the message box; that's intended, so don't measure the box to lift it above it.
 
 **Why:** Sonner injects its own CSS, with a system font and its own sizes, that wins over plain utilities; without the `!` classes the toast drops out of Figtree and the type scale. shadcn's source reads the theme from next-themes, which this repo doesn't use. At the bottom right, the toast covered the message box's Send button at 1440px; at Sonner's plain bottom center (24px), it covers the box's text and controls. Measured, not a fixed offset: the box grows with her text (up to 240px) and with attachments. ~~Top center was chosen to match shadcn's; it covers the step pills for the few seconds it shows.~~
 

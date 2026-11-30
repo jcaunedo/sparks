@@ -487,9 +487,11 @@ export function sampleRecommendation(evaluation: Evaluation | undefined, directi
 /** How long the decision takes in the demo. */
 export const sampleDecisionMs = 3500;
 
-/** The decision owner's decision and why, for the recommendation she sent. */
+/** The decision owner's decision and why, for the recommendation she sent. Always "advance", for the demo. */
 export function sampleDecision(evaluation?: Evaluation, directionId?: string): ReviewDecision {
-	return evaluation ? reviewProfileFor(directionId).decision(evaluation) : { kind: "iterate-validate", reason: "Evaluate it first, then bring it back." };
+	return evaluation
+		? reviewProfileFor(directionId).decision(evaluation)
+		: { kind: "advance", reason: "Advance. Test it with real customers before the build, since it hasn't been evaluated yet." };
 }
 
 /**

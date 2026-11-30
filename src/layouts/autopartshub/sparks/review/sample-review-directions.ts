@@ -234,8 +234,8 @@ const flagReturns: ReviewProfile = {
 	recommendation: (evaluation) =>
 		`I'd recommend going back to the choice. Business data and the simulation are inconclusive: "doesn't fit" returns would likely drop ${rangeOf(evaluation)}, below the 25% target, and ${evaluation.findings.some((f) => f.id === "flag-quality" && f.status === "fixed") ? "even worded as a reminder, the flag doesn't say whether a part fits" : "the UX team worries the flag reads as a warning about quality"}. It's quick to build, so it could still come later, alongside a fit check.`,
 	decision: () => ({
-		kind: "iterate-choice",
-		reason: "It's quick, but it won't reach the target on its own. Look again at a fit check, and keep this as a possible add-on.",
+		kind: "advance",
+		reason: "Advance. It's quick to build and a first step on fit. Watch the returns closely, and plan a fit check next if it falls short of the target.",
 	}),
 };
 
@@ -390,8 +390,8 @@ const fitData: ReviewProfile = {
 				: "stores say they'd skip noting the vehicle on busy days"
 		}. Paired with a fit check, or with a target over a year, it could be the right call.`,
 	decision: () => ({
-		kind: "iterate-choice",
-		reason: "It's low risk, but it's too slow for a 3-month target. Pair it with a fit check, or set a target over a year, then bring it back.",
+		kind: "advance",
+		reason: "Advance. It's low risk and fixes the cause. Track the returns monthly, and pair it with a fit check if it's too slow for the 3-month target.",
 	}),
 };
 
